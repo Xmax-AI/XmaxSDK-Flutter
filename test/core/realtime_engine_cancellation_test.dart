@@ -191,8 +191,8 @@ class _Fixture {
     final render = RenderController();
     final stream = transport.StreamController(rtcManager: rtc);
     manager = XmaxRealtimeManager.internal(
-      options: const RealtimeConfiguration(
-        model: RealtimeModel.x2_1,
+      configuration: const RealtimeConfiguration(
+        model: RealtimeModel.x2_2,
         isAdaptiveQualityEnabled: false,
       ),
       mediaController: media,

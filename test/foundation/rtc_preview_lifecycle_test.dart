@@ -271,7 +271,7 @@ void main() {
       final manager = _manager(platform);
       await manager.initialize();
       await manager.startVideoCapture(width: 1080, height: 1920, frameRate: 30);
-      for (final format in RealtimeModel.x2_1.supportedVideoFormats) {
+      for (final format in RealtimeModel.x2_2.supportedVideoFormats) {
         platform.engine.calls.clear();
         await manager.updateVideoCapture(
           width: format.width,

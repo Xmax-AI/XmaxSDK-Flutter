@@ -13,7 +13,6 @@ import 'dart:ui';
 import '../foundation/rtc/VideoStatistics.dart';
 import '../service/realtime/RealtimeContext.dart';
 import '../service/realtime/RealtimeNetworkQuality.dart';
-import '../service/realtime/RealtimePerformanceAlarm.dart';
 import '../service/realtime/RealtimePoint.dart';
 import '../service/realtime/RealtimeSessionConnection.dart';
 import '../service/realtime/RealtimeVideoFormat.dart';
@@ -46,6 +45,15 @@ final class GenerationStartConfirmation {
 /// The transport interface used by Core.
 abstract interface class StreamControlling {
 
+  /// The fixed media baseline and successfully applied levels for the connection.
+  QualityConfiguration? get qualityConfiguration;
+
+  /// Whether a generation task is starting or running.
+  bool get hasGenerationTask;
+
+  /// The remote playback volume, from 0 to 1 in increments of 0.01.
+  double get remoteAudioVolume;
+
   /// Prepares directional quality policies from model history or L1.
   ///
   /// Parameters:
@@ -61,9 +69,6 @@ abstract interface class StreamControlling {
     int minimumInputPixels = 0,
     bool isAdaptiveQualityEnabled = true,
   });
-
-  /// The fixed media baseline and successfully applied levels for the connection.
-  QualityConfiguration? get qualityConfiguration;
 
   /// Sets the internal sample listener independently of your app's network listener.
   ///
@@ -120,12 +125,6 @@ abstract interface class StreamControlling {
     DownlinkVideoStatisticsListener? listener,
   );
 
-  /// Whether a generation task is starting or running.
-  bool get hasGenerationTask;
-
-  /// The remote playback volume, from 0 to 1 in increments of 0.01.
-  double get remoteAudioVolume;
-
   /// Resolves the video bitrate budget and applies RTC encoding settings.
   ///
   /// Parameters:
@@ -140,14 +139,6 @@ abstract interface class StreamControlling {
   /// - [listener]: The event listener, or null to remove it.
   void setNetworkQualityListener(
     RealtimeNetworkQualityListener? listener,
-  );
-
-  /// Sets the listener for performance limitation and recovery events.
-  ///
-  /// Parameters:
-  /// - [listener]: The event listener, or null to remove it.
-  void setPerformanceAlarmListener(
-    RealtimePerformanceAlarmListener? listener,
   );
 
   /// Sets remote volume from 0 to 1 in increments of 0.01; retains the last applied value on

@@ -32,7 +32,7 @@ void main() {
       }
     });
     test('${model.value} separates generation canvas from media size', () {
-      for (final (source, x21, flash) in const [
+      for (final (source, standard, flash) in const [
         (Size(300, 500), Size(1080, 1920), Size(704, 1280)),
         (Size(500, 300), Size(1920, 1080), Size(1280, 704)),
         (Size(1200, 1600), Size(1152, 1536), Size(768, 1024)),
@@ -42,7 +42,7 @@ void main() {
       ]) {
         expect(
           service.resolveGenerationSize(source),
-          model == RealtimeModel.x2_1 ? x21 : flash,
+          model.value.endsWith('-flash') ? flash : standard,
         );
       }
       for (final format in model.supportedVideoFormats) {
@@ -56,7 +56,7 @@ void main() {
     });
   }
   test('Flash scales external media within its own pixel budget', () {
-    final service = MediaService(model: RealtimeModel.x2_1_flash);
+    final service = MediaService(model: RealtimeModel.x2_2_flash);
     final media = service.resolveMediaSize(
       const Size(1920, 1080),
       source: RealtimeMediaSource.external,

@@ -28,11 +28,6 @@ final class RealtimeTiming {
   /// The monotonic clock used to measure elapsed time.
   static final _clock = Stopwatch()..start();
 
-  /// Reads the process monotonic clock, in microseconds.
-  ///
-  /// Returns elapsed process clock microseconds.
-  static int _readClock() => _clock.elapsedMicroseconds;
-
   /// The clock function returning monotonic microseconds.
   final int Function() _now;
 
@@ -65,6 +60,75 @@ final class RealtimeTiming {
 
   /// Whether this startup attempt has already been finalized.
   bool _finished = false;
+
+  /// The pending startup phase name.
+  String get _pendingStage {
+    if (_firstFrameAt != null) {
+      return _label(
+        '首帧已就绪，正在完成启动',
+        'First Frame Ready, Completing Startup',
+      );
+    }
+
+    if (_signalStart != null) {
+      return _label(
+        '等待首帧到达',
+        'Waiting for First Frame',
+      );
+    }
+
+    if (_publicationEnd != null) {
+      return _label(
+        '准备生成',
+        'Preparing Generation',
+      );
+    }
+
+    if (_publicationStart != null) {
+      return _label(
+        '发布本地流',
+        'Publishing Local Stream',
+      );
+    }
+
+    if (_roomEnd != null) {
+      return _label(
+        '准备发布本地流',
+        'Preparing Local Stream Publication',
+      );
+    }
+
+    if (_roomStart != null) {
+      return _label(
+        'RTC 进房',
+        'Joining RTC Room',
+      );
+    }
+
+    if (_sessionEnd != null) {
+      return _label(
+        'RTC 连接准备',
+        'RTC Connection Setup',
+      );
+    }
+
+    if (_sessionStart != null) {
+      return _label(
+        '创建会话',
+        'Creating Session',
+      );
+    }
+
+    return _label(
+      '调用与本地准备',
+      'Invocation and Local Preparation',
+    );
+  }
+
+  /// Reads the process monotonic clock, in microseconds.
+  ///
+  /// Returns elapsed process clock microseconds.
+  static int _readClock() => _clock.elapsedMicroseconds;
 
   /// Starts a new admitted startup attempt without retaining earlier phase timestamps.
   void reset() {
@@ -209,70 +273,6 @@ final class RealtimeTiming {
     }
 
     return lines;
-  }
-
-  /// The pending startup phase name.
-  String get _pendingStage {
-    if (_firstFrameAt != null) {
-      return _label(
-        '首帧已就绪，正在完成启动',
-        'First Frame Ready, Completing Startup',
-      );
-    }
-
-    if (_signalStart != null) {
-      return _label(
-        '等待首帧到达',
-        'Waiting for First Frame',
-      );
-    }
-
-    if (_publicationEnd != null) {
-      return _label(
-        '准备生成',
-        'Preparing Generation',
-      );
-    }
-
-    if (_publicationStart != null) {
-      return _label(
-        '发布本地流',
-        'Publishing Local Stream',
-      );
-    }
-
-    if (_roomEnd != null) {
-      return _label(
-        '准备发布本地流',
-        'Preparing Local Stream Publication',
-      );
-    }
-
-    if (_roomStart != null) {
-      return _label(
-        'RTC 进房',
-        'Joining RTC Room',
-      );
-    }
-
-    if (_sessionEnd != null) {
-      return _label(
-        'RTC 连接准备',
-        'RTC Connection Setup',
-      );
-    }
-
-    if (_sessionStart != null) {
-      return _label(
-        '创建会话',
-        'Creating Session',
-      );
-    }
-
-    return _label(
-      '调用与本地准备',
-      'Invocation and Local Preparation',
-    );
   }
 
   /// Selects a metric label for the configured log language.

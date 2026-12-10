@@ -32,7 +32,7 @@ void main() {
       var ready = 0;
       camera.setPreviewReadyListener(() => ready++);
       final local = await camera.createLocalCameraStream(
-        videoFormat: RealtimeModel.x2_1.defaultCameraVideoFormat,
+        videoFormat: RealtimeModel.x2_2.defaultCameraFormat,
         position: CameraPosition.front,
       );
       addTearDown(camera.stopLocalCameraStream);
@@ -60,7 +60,7 @@ void main() {
     );
     await expectLater(
       camera.createLocalCameraStream(
-        videoFormat: RealtimeModel.x2_1.defaultCameraVideoFormat,
+        videoFormat: RealtimeModel.x2_2.defaultCameraFormat,
         position: CameraPosition.front,
       ),
       throwsA(isA<XmaxError>()),
@@ -71,7 +71,7 @@ void main() {
 
     rtc.localStreamError = null;
     final local = await camera.createLocalCameraStream(
-      videoFormat: RealtimeModel.x2_1.defaultCameraVideoFormat,
+      videoFormat: RealtimeModel.x2_2.defaultCameraFormat,
       position: CameraPosition.front,
     );
     final binding =
@@ -92,7 +92,7 @@ void main() {
         permissionManager: permissions,
       );
       await camera.createLocalCameraStream(
-        videoFormat: RealtimeModel.x2_1.defaultCameraVideoFormat,
+        videoFormat: RealtimeModel.x2_2.defaultCameraFormat,
         position: CameraPosition.front,
       );
       expect(permissions.requests, ['camera']);
@@ -120,7 +120,7 @@ void main() {
         interactionListener: (_, _) async {},
       );
       final local = await media.createLocalCameraStream(
-        videoFormat: RealtimeModel.x2_1.defaultCameraVideoFormat,
+        videoFormat: RealtimeModel.x2_2.defaultCameraFormat,
         position: CameraPosition.front,
         useMicrophone: true,
       );
@@ -163,7 +163,7 @@ void main() {
       );
       await expectLater(
         camera.createLocalCameraStream(
-          videoFormat: RealtimeModel.x2_1.defaultCameraVideoFormat,
+          videoFormat: RealtimeModel.x2_2.defaultCameraFormat,
           position: CameraPosition.front,
           useMicrophone: true,
         ),
@@ -181,7 +181,7 @@ void main() {
       expect(camera.useMicrophone, isFalse);
       permissions.denyMicrophone = false;
       await camera.createLocalCameraStream(
-        videoFormat: RealtimeModel.x2_1.defaultCameraVideoFormat,
+        videoFormat: RealtimeModel.x2_2.defaultCameraFormat,
         position: CameraPosition.front,
         useMicrophone: true,
       );
@@ -198,7 +198,7 @@ void main() {
         permissionManager: const _AllowedPermissions(),
       );
       await camera.createLocalCameraStream(
-        videoFormat: RealtimeModel.x2_1.defaultCameraVideoFormat,
+        videoFormat: RealtimeModel.x2_2.defaultCameraFormat,
         position: CameraPosition.front,
         useMicrophone: true,
       );
@@ -232,7 +232,7 @@ void main() {
         interactionListener: (_, _) async {},
       );
       await media.createLocalCameraStream(
-        videoFormat: RealtimeModel.x2_1.defaultCameraVideoFormat,
+        videoFormat: RealtimeModel.x2_2.defaultCameraFormat,
         position: CameraPosition.front,
         useMicrophone: true,
       );
@@ -245,7 +245,7 @@ void main() {
       expect(camera.currentTrack, isNull);
       expect(camera.useMicrophone, isFalse);
       await media.createLocalCameraStream(
-        videoFormat: RealtimeModel.x2_1.defaultCameraVideoFormat,
+        videoFormat: RealtimeModel.x2_2.defaultCameraFormat,
         position: CameraPosition.front,
       );
       expect(media.hasAudio, isFalse);
@@ -263,7 +263,7 @@ void main() {
         rtcManager: rtc,
         permissionManager: const _AllowedPermissions(),
       );
-      final initial = RealtimeModel.x2_1.defaultCameraVideoFormat;
+      final initial = RealtimeModel.x2_2.defaultCameraFormat;
       final stream = await camera.createLocalCameraStream(
         videoFormat: initial,
         position: CameraPosition.front,
@@ -442,14 +442,14 @@ void main() {
     },
   );
 
-  test('X2.1 camera preserves its default bucket and 30 fps', () async {
+  test('X2.2 camera preserves its default bucket and 30 fps', () async {
     final rtc = _FakeRtc();
     final camera = CameraController(
       rtcManager: rtc,
       permissionManager: const _AllowedPermissions(),
-      mediaService: MediaService(model: RealtimeModel.x2_1),
+      mediaService: MediaService(model: RealtimeModel.x2_2),
     );
-    final format = RealtimeModel.x2_1.defaultCameraVideoFormat;
+    final format = RealtimeModel.x2_2.defaultCameraFormat;
 
     final stream = await camera.createLocalCameraStream(
       videoFormat: format,
@@ -462,16 +462,16 @@ void main() {
     await camera.stopLocalCameraStream();
   });
 
-  test('X2.1 camera forwards every supported bucket to RTC', () async {
+  test('X2.2 camera forwards every supported bucket to RTC', () async {
     final rtc = _FakeRtc();
     final camera = CameraController(
       rtcManager: rtc,
       permissionManager: const _AllowedPermissions(),
-      mediaService: MediaService(model: RealtimeModel.x2_1),
+      mediaService: MediaService(model: RealtimeModel.x2_2),
     );
     addTearDown(camera.stopLocalCameraStream);
 
-    for (final format in RealtimeModel.x2_1.supportedVideoFormats) {
+    for (final format in RealtimeModel.x2_2.supportedVideoFormats) {
       final stream = await camera.createLocalCameraStream(
         videoFormat: format,
         position: CameraPosition.front,
@@ -487,12 +487,12 @@ void main() {
     expect(rtc.captureStarts, 5);
   });
 
-  test('X2.1 camera rejects unsupported input sizes before capture', () async {
+  test('X2.2 camera rejects unsupported input sizes before capture', () async {
     final rtc = _FakeRtc();
     final camera = CameraController(
       rtcManager: rtc,
       permissionManager: const _AllowedPermissions(),
-      mediaService: MediaService(model: RealtimeModel.x2_1),
+      mediaService: MediaService(model: RealtimeModel.x2_2),
     );
 
     for (final size in const [
@@ -599,7 +599,7 @@ final class _IdentityMediaService implements MediaServicing {
   const _IdentityMediaService();
 
   @override
-  RealtimeModel get model => RealtimeModel.x2_1;
+  RealtimeModel get model => RealtimeModel.x2_2;
 
   @override
   Size resolveMediaSize(Size size, {required RealtimeMediaSource source}) =>
@@ -612,7 +612,7 @@ final class _ResizingMediaService implements MediaServicing {
   const _ResizingMediaService();
 
   @override
-  RealtimeModel get model => RealtimeModel.x2_1;
+  RealtimeModel get model => RealtimeModel.x2_2;
 
   @override
   Size resolveMediaSize(Size size, {required RealtimeMediaSource source}) =>

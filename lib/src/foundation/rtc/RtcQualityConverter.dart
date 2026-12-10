@@ -11,8 +11,6 @@
 import 'package:agora_rtc_engine/agora_rtc_engine.dart';
 
 import '../../service/realtime/RealtimeNetworkQuality.dart';
-import '../../service/realtime/RealtimePerformanceAlarm.dart';
-import '../../service/realtime/RealtimeVideoFormat.dart';
 import 'VideoStatistics.dart';
 
 /// Converts Agora quality events to SDK metrics.
@@ -66,36 +64,6 @@ abstract final class RtcQualityConverter {
     QualityType.qualityDown => RealtimeNetworkQualityLevel.down,
     _ => RealtimeNetworkQualityLevel.unknown,
   };
-
-  /// Converts an adaptation indication into a performance alarm, or null without a transition.
-  ///
-  /// [stats] contains the native encoding dimensions, frame rate, and adaptation status.
-  static RealtimePerformanceAlarm? performanceAlarm(
-    LocalVideoStats stats,
-  ) {
-    final adaptation = stats.qualityAdaptIndication;
-
-    if (adaptation != QualityAdaptIndication.adaptDownBandwidth &&
-        adaptation != QualityAdaptIndication.adaptUpBandwidth) {
-      return null;
-    }
-
-    final value = uplinkVideoStatistics(stats);
-
-    return RealtimePerformanceAlarm(
-      status: adaptation == QualityAdaptIndication.adaptDownBandwidth
-          ? RealtimePerformanceStatus.limited
-          : RealtimePerformanceStatus.recovered,
-      suggestedVideoFormat: value.width != null && value.height != null &&
-          (value.encodeFrameRate ?? 0) > 0
-          ? RealtimeVideoFormat(
-            width: value.width!,
-            height: value.height!,
-            fps: value.encodeFrameRate!,
-          )
-          : null,
-    );
-  }
 
   /// Retains positive statistics values.
   ///

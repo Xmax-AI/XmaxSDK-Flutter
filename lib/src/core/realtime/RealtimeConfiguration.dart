@@ -28,6 +28,13 @@ final class RealtimeConfiguration {
   /// history. Manual quality changes remain available during generation.
   final bool isAdaptiveQualityEnabled;
 
+  /// The hash code consistent with value equality.
+  @override
+  int get hashCode => Object.hash(
+    model,
+    isAdaptiveQualityEnabled,
+  );
+
   /// Whether [other] has the same value.
   @override
   bool operator ==(
@@ -40,11 +47,4 @@ final class RealtimeConfiguration {
       other is RealtimeConfiguration &&
           model == other.model &&
           isAdaptiveQualityEnabled == other.isAdaptiveQualityEnabled;
-
-  /// The hash code consistent with value equality.
-  @override
-  int get hashCode => Object.hash(
-    model,
-    isAdaptiveQualityEnabled,
-  );
 }

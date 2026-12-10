@@ -31,6 +31,14 @@ final class XmaxConfiguration {
   /// The enabled log categories; defaults to no logging.
   final XmaxLoggerOption loggerOptions;
 
+  /// The hash code consistent with value equality.
+  @override
+  int get hashCode => Object.hash(
+    apiKey,
+    environment,
+    loggerOptions,
+  );
+
   /// Verifies that the API key is not empty. Throws an invalidAPIKey error if it is empty.
   void validate() {
     if (apiKey.isEmpty) {
@@ -54,12 +62,4 @@ final class XmaxConfiguration {
           apiKey == other.apiKey &&
           environment == other.environment &&
           loggerOptions == other.loggerOptions;
-
-  /// The hash code consistent with value equality.
-  @override
-  int get hashCode => Object.hash(
-    apiKey,
-    environment,
-    loggerOptions,
-  );
 }

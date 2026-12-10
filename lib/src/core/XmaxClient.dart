@@ -109,16 +109,16 @@ final class XmaxClient {
   /// Managers maintain independent state but must take turns owning the shared RTC engine.
   ///
   /// Parameters:
-  /// - [options]: The realtime model configuration.
+  /// - [configuration]: The realtime model configuration.
   XmaxRealtimeManaging createRealtimeManager({
-    required RealtimeConfiguration options,
+    required RealtimeConfiguration configuration,
   }) => XmaxRealtimeManager(
-    options: options,
+    configuration: configuration,
     apiService:
         _realtimeApiOverride ??
         ApiService(
-          apiKey: configuration.apiKey,
-          baseURL: configuration.environment.realtimeApiBaseURL,
+          apiKey: this.configuration.apiKey,
+          baseURL: this.configuration.environment.realtimeApiBaseURL,
         ),
   );
 
@@ -143,6 +143,8 @@ final class XmaxClient {
   ///
   /// Returns the media sizing service for the model.
   MediaServicing createMediaService({
+    // Preserve the model reported by the service for callers that omit it.
+    // ignore: deprecated_member_use_from_same_package
     RealtimeModel model = RealtimeModel.x2_1,
   }) => MediaService(model: model);
 }

@@ -35,13 +35,12 @@ export 'src/foundation/storage/XmaxStorageCancellationToken.dart'
 
 export 'src/service/media/MediaServicing.dart';
 export 'src/service/media/RealtimeMediaSource.dart';
-export 'src/service/realtime/RealtimeCameraPreset.dart';
+export 'src/service/realtime/RealtimeCameraRatio.dart';
 export 'src/service/realtime/RealtimeContext.dart';
 export 'src/service/realtime/RealtimeMediaStream.dart' show RealtimeMediaStream;
 export 'src/service/realtime/RealtimeMediaFrame.dart';
-export 'src/service/realtime/RealtimeModel.dart';
+export 'src/service/realtime/RealtimeModel.dart' show RealtimeModel;
 export 'src/service/realtime/RealtimeNetworkQuality.dart';
-export 'src/service/realtime/RealtimePerformanceAlarm.dart';
 export 'src/service/realtime/RealtimeState.dart';
 export 'src/service/realtime/RealtimeVideoFormat.dart';
 export 'src/service/realtime/RealtimeVideoTrack.dart' show RealtimeVideoTrack;

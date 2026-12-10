@@ -100,7 +100,7 @@ final class RtcRoomEventBridge {
     Uint8List data,
   ) onMessage;
 
-  /// Receives normalized quality, performance, and failure events.
+  /// Receives normalized quality, statistics, and failure events.
   final void Function(
     RtcRoomEvent event,
   ) onEvent;
@@ -227,11 +227,6 @@ final class RtcRoomEventBridge {
           statistics: RtcQualityConverter.uplinkVideoStatistics(stats),
         ),
       );
-      final alarm = RtcQualityConverter.performanceAlarm(stats);
-
-      if (alarm != null) {
-        onEvent(RtcRoomPerformanceAlarm(alarm: alarm));
-      }
     },
     onRemoteVideoStats: (
       connection,

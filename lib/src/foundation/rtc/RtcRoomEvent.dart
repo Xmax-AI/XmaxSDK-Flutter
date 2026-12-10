@@ -11,7 +11,6 @@
 import 'dart:typed_data';
 
 import '../../service/realtime/RealtimeNetworkQuality.dart';
-import '../../service/realtime/RealtimePerformanceAlarm.dart';
 import '../errors/XmaxError.dart';
 import 'RemoteStream.dart';
 import 'VideoStatistics.dart';
@@ -141,16 +140,4 @@ final class RtcRoomDownlinkVideoStatistics extends RtcRoomEvent {
 
   /// The incoming video measurements.
   final DownlinkVideoStatistics statistics;
-}
-
-/// An encoding performance limitation or recovery.
-final class RtcRoomPerformanceAlarm extends RtcRoomEvent {
-
-  /// Creates the room event.
-  const RtcRoomPerformanceAlarm({
-    required this.alarm,
-  });
-
-  /// The performance status and optional format suggestion.
-  final RealtimePerformanceAlarm alarm;
 }

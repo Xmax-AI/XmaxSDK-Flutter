@@ -9,7 +9,6 @@
 //
 
 import '../../service/realtime/RealtimeNetworkQuality.dart';
-import '../../service/realtime/RealtimePerformanceAlarm.dart';
 import '../../service/realtime/RealtimeVideoFormat.dart';
 import '../../foundation/rtc/RtcQualityListener.dart';
 import '../../foundation/rtc/VideoStatistics.dart';
@@ -22,6 +21,9 @@ abstract interface class QualityControlling implements RtcQualityListener {
 
   /// The current monotonic time, in seconds, used by sample and adjustment deadlines.
   double get currentTime;
+
+  /// The media baseline and successfully applied link levels for the current connection.
+  QualityConfiguration? get qualityConfiguration;
 
   /// Sets the internal adaptation receiver independently of public quality notifications.
   ///
@@ -82,9 +84,6 @@ abstract interface class QualityControlling implements RtcQualityListener {
     bool isAdaptiveQualityEnabled = true,
   });
 
-  /// The media baseline and successfully applied link levels for the current connection.
-  QualityConfiguration? get qualityConfiguration;
-
   /// Proposes independent link levels using consecutive network samples and cooldown windows.
   ///
   /// Parameters:
@@ -127,27 +126,11 @@ abstract interface class QualityControlling implements RtcQualityListener {
     RealtimeNetworkQualityListener? listener,
   );
 
-  /// Sets the listener for performance limitation and recovery events.
-  ///
-  /// Parameters:
-  /// - [listener]: The event listener, or null to remove it.
-  void setPerformanceAlarmListener(
-    RealtimePerformanceAlarmListener? listener,
-  );
-
   /// Notifies the quality listener without replacing the internal policy.
   ///
   /// Parameters:
   /// - [quality]: The uplink and downlink measurements from the same sample.
   void emitNetworkQuality(
     RealtimeNetworkQuality quality,
-  );
-
-  /// Notifies the listener of performance limitation or recovery.
-  ///
-  /// Parameters:
-  /// - [alarm]: The performance limitation or recovery event.
-  void emitPerformanceAlarm(
-    RealtimePerformanceAlarm alarm,
   );
 }

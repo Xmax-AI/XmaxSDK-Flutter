@@ -28,6 +28,10 @@ final class XmaxLoggerOption {
   /// All optional log categories.
   static const all = XmaxLoggerOption(rawValue: 3);
 
+  /// The hash code consistent with value equality.
+  @override
+  int get hashCode => rawValue.hashCode;
+
   /// Checks whether this bitmask contains the specified log categories.
   ///
   /// Parameters:
@@ -58,8 +62,4 @@ final class XmaxLoggerOption {
         other,
       ) ||
       other is XmaxLoggerOption && rawValue == other.rawValue;
-
-  /// The hash code consistent with value equality.
-  @override
-  int get hashCode => rawValue.hashCode;
 }

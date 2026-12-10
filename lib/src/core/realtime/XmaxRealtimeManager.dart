@@ -20,12 +20,12 @@ import '../../foundation/logging/XmaxLogger.dart';
 import '../../service/media/MediaService.dart';
 import '../../service/media/MediaServicing.dart';
 import '../../service/network/ApiServicing.dart';
-import '../../service/realtime/RealtimeCameraPreset.dart';
+import '../../service/realtime/RealtimeCameraRatio.dart';
+import '../../service/realtime/RealtimeModel.dart' show resolveCameraFormat;
 import '../../service/realtime/RealtimeContext.dart';
 import '../../service/realtime/RealtimeMediaFrame.dart';
 import '../../service/realtime/RealtimeMediaStream.dart';
 import '../../service/realtime/RealtimeNetworkQuality.dart';
-import '../../service/realtime/RealtimePerformanceAlarm.dart';
 import '../../service/realtime/RealtimeState.dart';
 import '../../service/realtime/RealtimeTiming.dart';
 import '../../service/realtime/RealtimeVideoFormat.dart';
@@ -48,15 +48,15 @@ final class XmaxRealtimeManager implements XmaxRealtimeManaging {
   /// Creation does not request permissions, start capture, or open a network connection.
   ///
   /// Parameters:
-  /// - [options]: The model and media configuration.
+  /// - [configuration]: The model and media configuration.
   /// - [apiService]: The API service used for server sessions.
   factory XmaxRealtimeManager({
-    required RealtimeConfiguration options,
+    required RealtimeConfiguration configuration,
     required ApiServicing apiService,
   }) => XmaxRealtimeManager._(
-    options: options,
+    configuration: configuration,
     components: XmaxRealtimeFactory.make(
-      options: options,
+      configuration: configuration,
       apiService: apiService,
     ),
   );
@@ -64,38 +64,38 @@ final class XmaxRealtimeManager implements XmaxRealtimeManaging {
   /// Creates a manager with injected components and shared lifecycle coordination.
   ///
   /// Parameters:
-  /// - [options]: The realtime model configuration.
+  /// - [configuration]: The realtime model configuration.
   /// - [mediaController]: The local capture and interaction controller.
   /// - [streamController]: The RTC transport and signaling controller.
   /// - [connectionManager]: The server session and RTC connection manager.
   /// - [generationManager]: The generation conditions and task manager.
   /// - [errorManager]: The shared runtime failure manager.
   factory XmaxRealtimeManager.internal({
-    required RealtimeConfiguration options,
+    required RealtimeConfiguration configuration,
     required MediaControlling mediaController,
     required StreamControlling streamController,
     required XmaxRealtimeConnectionManager connectionManager,
     required XmaxRealtimeGenerationManager generationManager,
     required XmaxRealtimeErrorManager errorManager,
   }) => XmaxRealtimeManager._(
-    options: options,
+    configuration: configuration,
     components: XmaxRealtimeFactory.assemble(
       mediaController: mediaController,
       streamController: streamController,
       connectionManager: connectionManager,
       generationManager: generationManager,
       errorManager: errorManager,
-      mediaService: MediaService(model: options.model),
+      mediaService: MediaService(model: configuration.model),
     ),
   );
 
   /// Creates the public facade over an assembled realtime component bundle.
   ///
   /// Parameters:
-  /// - [options]: The realtime model configuration.
+  /// - [configuration]: The realtime model configuration.
   /// - [components]: The components sharing lifecycle state and failure handling.
   XmaxRealtimeManager._({
-    required this.options,
+    required this.configuration,
     required XmaxRealtimeComponents components,
   }) : _mediaController = components.mediaController,
        _streamController = components.streamController,
@@ -109,7 +109,7 @@ final class XmaxRealtimeManager implements XmaxRealtimeManaging {
 
   /// The realtime model configuration used by this manager.
   @override
-  final RealtimeConfiguration options;
+  final RealtimeConfiguration configuration;
 
   /// The controller that owns local camera streams and their resources.
   final MediaControlling _mediaController;
@@ -143,29 +143,10 @@ final class XmaxRealtimeManager implements XmaxRealtimeManaging {
 
   /// The camera capture format, unchanged by transport quality levels.
   @override
-  Future<RealtimeVideoFormat?> get currentCameraVideoFormat async =>
+  Future<RealtimeVideoFormat?> get currentCameraFormat async =>
       _mediaController.currentTrack?.position == null
       ? null
       : _mediaController.currentVideoFormat;
-
-  /// The preset matching the current camera dimensions.
-  @override
-  Future<RealtimeCameraPreset?> get currentCameraPreset async {
-    final format = await currentCameraVideoFormat;
-
-    if (format == null) {
-      return null;
-    }
-
-    for (final preset in RealtimeCameraPreset.values) {
-      if (preset.size.width == format.width &&
-          preset.size.height == format.height) {
-        return preset;
-      }
-    }
-
-    return null;
-  }
 
   /// Whether the connected or generating state exposes connection quality levels.
   bool get _hasConnectedQuality =>
@@ -185,6 +166,25 @@ final class XmaxRealtimeManager implements XmaxRealtimeManaging {
       _hasConnectedQuality
       ? _streamController.qualityConfiguration?.downlinkLevel
       : null;
+
+  /// The current connection and generation state.
+  ///
+  /// See [XmaxRealtimeManaging.currentState] for the usage contract.
+  @override
+  Future<RealtimeState> get currentState async => _state;
+
+  /// The local media preview volume, from 0 to 1.
+  ///
+  /// See [XmaxRealtimeManaging.localAudioVolume] for the usage contract.
+  @override
+  Future<double> get localAudioVolume => _mediaController.localAudioVolume;
+
+  /// The remote audio playback volume, from 0 to 1 in increments of 0.01.
+  ///
+  /// See [XmaxRealtimeManaging.remoteAudioVolume] for the usage contract.
+  @override
+  Future<double> get remoteAudioVolume async =>
+      _streamController.remoteAudioVolume;
 
   /// Changes the uplink level during generation.
   ///
@@ -243,49 +243,30 @@ final class XmaxRealtimeManager implements XmaxRealtimeManaging {
   @override
   Future<void> updateCameraFormat({
     RealtimeVideoFormat? videoFormat,
-    RealtimeCameraPreset? preset,
+    RealtimeCameraRatio? ratio,
   }) => _lifecycleManager.run(
     kind: RealtimeOperationKind.media,
     operation: (
       token,
     ) async {
       final current = _mediaController.currentVideoFormat;
-      if ((videoFormat == null) == (preset == null) || current == null ||
+      if ((videoFormat == null) == (ratio == null) || current == null ||
           _mediaController.currentTrack?.position == null ||
           _state.connectionState != RealtimeConnectionState.ready ||
           _connectionManager.currentSessionID.isNotEmpty) {
         throw const XmaxError(
           code: XmaxErrorCode.invalidConfiguration,
-          message: 'Provide exactly one camera format or preset while preview is ready and disconnected',
+          message: 'Provide exactly one camera format or ratio while preview is ready and disconnected',
         );
       }
-      final format = videoFormat ?? current.resized(
-        width: preset!.size.width.toInt(),
-        height: preset.size.height.toInt(),
+      final format = videoFormat ?? _resizeCameraFormat(
+        current,
+        ratio!,
       );
       await _mediaController.updateCameraFormat(format);
       token.ensureCurrent();
     },
   );
-
-  /// The current connection and generation state.
-  ///
-  /// See [XmaxRealtimeManaging.currentState] for the usage contract.
-  @override
-  Future<RealtimeState> get currentState async => _state;
-
-  /// The local media preview volume, from 0 to 1.
-  ///
-  /// See [XmaxRealtimeManaging.localAudioVolume] for the usage contract.
-  @override
-  Future<double> get localAudioVolume => _mediaController.localAudioVolume;
-
-  /// The remote audio playback volume, from 0 to 1 in increments of 0.01.
-  ///
-  /// See [XmaxRealtimeManaging.remoteAudioVolume] for the usage contract.
-  @override
-  Future<double> get remoteAudioVolume async =>
-      _streamController.remoteAudioVolume;
 
   /// Sets the state listener and immediately delivers the current state.
   ///
@@ -331,16 +312,6 @@ final class XmaxRealtimeManager implements XmaxRealtimeManaging {
     _streamController.setNetworkQualityListener(listener);
   }
 
-  /// Sets the device performance alarm listener.
-  ///
-  /// See [XmaxRealtimeManaging.setPerformanceAlarmListener] for the usage contract.
-  @override
-  Future<void> setPerformanceAlarmListener(
-    RealtimePerformanceAlarmListener? listener,
-  ) async {
-    _streamController.setPerformanceAlarmListener(listener);
-  }
-
   /// Sets the local media preview volume.
   ///
   /// See [XmaxRealtimeManaging.setLocalAudioVolume] for the usage contract.
@@ -378,7 +349,7 @@ final class XmaxRealtimeManager implements XmaxRealtimeManaging {
   Future<RealtimeMediaStream> createLocalCameraStream({
     RealtimeVideoFormat? videoFormat,
     CameraPosition position = CameraPosition.front,
-    RealtimeCameraPreset? preset,
+    RealtimeCameraRatio? ratio,
     bool useMicrophone = false,
   }) => _lifecycleManager.run(
     kind: RealtimeOperationKind.media,
@@ -402,7 +373,7 @@ final class XmaxRealtimeManager implements XmaxRealtimeManaging {
       }
       final format = _resolveCameraVideoFormat(
         videoFormat: videoFormat,
-        preset: preset,
+        ratio: ratio,
       );
       _errorManager.invalidatePendingFailures();
       _lifecycleManager.commit(
@@ -426,39 +397,45 @@ final class XmaxRealtimeManager implements XmaxRealtimeManaging {
 
   /// Resolves a camera creation format without allocating capture resources.
   ///
-  /// Defaults to the model's camera format. Throws for conflicting inputs or unsupported presets.
+  /// Defaults to the model's camera format. Throws for conflicting inputs or unsupported ratios.
   ///
   /// Parameters:
-  /// - [videoFormat]: The complete capture format; cannot be combined with [preset].
-  /// - [preset]: The resolution preset to resolve against the model's supported formats.
+  /// - [videoFormat]: The complete capture format; cannot be combined with [ratio].
+  /// - [ratio]: The framing ratio to resolve against the selected model.
   RealtimeVideoFormat _resolveCameraVideoFormat({
     RealtimeVideoFormat? videoFormat,
-    RealtimeCameraPreset? preset,
+    RealtimeCameraRatio? ratio,
   }) {
-    if (videoFormat != null && preset != null) {
+    if (videoFormat != null && ratio != null) {
       throw const XmaxError(
         code: XmaxErrorCode.invalidConfiguration,
-        message: 'Provide either a camera video format or a preset, not both',
+        message: 'Provide either a camera video format or a ratio, not both',
       );
     }
 
     if (videoFormat != null) {
       return videoFormat;
     }
-    if (preset == null) {
-      return options.model.defaultCameraVideoFormat;
-    }
+    return ratio == null
+        ? configuration.model.defaultCameraFormat
+        : resolveCameraFormat(
+          configuration.model,
+          ratio,
+        );
+  }
 
-    for (final format in options.model.supportedVideoFormats) {
-      if (format.width == preset.size.width &&
-          format.height == preset.size.height) {
-        return format;
-      }
-    }
-
-    throw const XmaxError(
-      code: XmaxErrorCode.invalidConfiguration,
-      message: 'Model does not support the requested camera preset',
+  /// Applies the model dimensions for [ratio] while retaining [current]'s encoding settings.
+  RealtimeVideoFormat _resizeCameraFormat(
+    RealtimeVideoFormat current,
+    RealtimeCameraRatio ratio,
+  ) {
+    final resolved = resolveCameraFormat(
+      configuration.model,
+      ratio,
+    );
+    return current.resized(
+      width: resolved.width,
+      height: resolved.height,
     );
   }
 
@@ -680,7 +657,7 @@ final class XmaxRealtimeManager implements XmaxRealtimeManaging {
     token.ensureCurrent();
     await _connectionManager.prepareQuality(
       baseline: videoFormat,
-      options: options,
+      configuration: configuration,
       ensureCurrent: token.ensureCurrent,
     );
     token.ensureCurrent();
@@ -689,7 +666,7 @@ final class XmaxRealtimeManager implements XmaxRealtimeManaging {
     token.ensureCurrent();
 
     final remote = await _connectionManager.connect(
-      model: options.model,
+      model: configuration.model,
       videoFormat: videoFormat,
       cancellation: token.cancellation,
       isCurrent: () => token.isCurrent,
@@ -856,7 +833,7 @@ final class XmaxRealtimeManager implements XmaxRealtimeManaging {
     }
     await _connectionManager.completeInitialQuality(token.ensureCurrent);
     token.ensureCurrent();
-    if (options.isAdaptiveQualityEnabled) {
+    if (configuration.isAdaptiveQualityEnabled) {
       _streamController.setAdaptiveQualityListener((
         quality,
         sampledAt,

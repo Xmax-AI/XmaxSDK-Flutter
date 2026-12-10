@@ -38,6 +38,64 @@ class AgoraRtcPlatform implements RtcPlatform {
   /// Rejects native callbacks and late UID lookups after observer replacement.
   int _mediaObserverVersion = 0;
 
+  /// The native engine owned by this adapter.
+  final RtcEngineEx engine;
+
+  /// The handler forwarding engine-wide media and failure events.
+  late final RtcEngineEventHandler _handler;
+
+  /// The current engine-wide failure receiver.
+  RtcEventListener? _eventListener;
+
+  /// The one-shot readiness receiver managed by camera control.
+  void Function()? _cameraPreviewReadyListener;
+
+  /// The active or most recently closed room adapter.
+  AgoraRtcRoom? _room;
+
+  /// Whether native resources are no longer available.
+  bool _isClosed = false;
+
+  /// The shared engine shutdown awaited by repeated cleanup requests.
+  Future<void>? _destroying;
+
+  /// The current capture camera.
+  CameraPosition _position = CameraPosition.front;
+
+  /// Whether the current local input is caller-owned external video.
+  bool _usesExternalVideo = false;
+
+  /// Whether built-in microphone capture has started successfully.
+  bool _isMicrophoneCapturing = false;
+
+  /// The optional custom audio track configured for external input.
+  int? _externalAudioTrackID;
+
+  /// Whether room publication currently permits external audio submission.
+  bool isPublishingLocalMedia = false;
+
+  /// The most recently applied encoding settings.
+  VideoEncodingConfiguration? _encoding;
+
+  /// The most recently accepted camera capture dimensions and frame rate.
+  VideoFormat? _captureFormat;
+
+  /// Whether local publication uses custom rather than camera video.
+  bool get usesExternalVideo => _usesExternalVideo;
+
+  /// Whether the current camera input has enabled microphone capture for room publication.
+  bool get isMicrophoneCapturing => _isMicrophoneCapturing;
+
+  /// The opted-in custom audio track, or null for video-only input.
+  int? get externalAudioTrackID => _externalAudioTrackID;
+
+  /// The native input binding for the currently selected local media source.
+  @override
+  LocalStream get localStream => LocalStream(
+    engine: engine,
+    isExternal: _usesExternalVideo,
+  );
+
   /// Enables copied I420 and PCM only for the requested result binding.
   ///
   /// See [RtcPlatform.setRemoteMediaFrameListener] for the delivery contract.
@@ -135,54 +193,6 @@ class AgoraRtcPlatform implements RtcPlatform {
     engine.registerEventHandler(_handler);
   }
 
-  /// The native engine owned by this adapter.
-  final RtcEngineEx engine;
-
-  /// The handler forwarding engine-wide media and failure events.
-  late final RtcEngineEventHandler _handler;
-
-  /// The current engine-wide failure receiver.
-  RtcEventListener? _eventListener;
-
-  /// The one-shot readiness receiver managed by camera control.
-  void Function()? _cameraPreviewReadyListener;
-
-  /// The active or most recently closed room adapter.
-  AgoraRtcRoom? _room;
-
-  /// Whether native resources are no longer available.
-  bool _isClosed = false;
-
-  /// The shared engine shutdown awaited by repeated cleanup requests.
-  Future<void>? _destroying;
-
-  /// The current capture camera.
-  CameraPosition _position = CameraPosition.front;
-
-  /// Whether the current local input is caller-owned external video.
-  bool _usesExternalVideo = false;
-
-  /// Whether built-in microphone capture has started successfully.
-  bool _isMicrophoneCapturing = false;
-
-  /// The optional custom audio track configured for external input.
-  int? _externalAudioTrackID;
-
-  /// Whether room publication currently permits external audio submission.
-  bool isPublishingLocalMedia = false;
-
-  /// The most recently applied encoding settings.
-  VideoEncodingConfiguration? _encoding;
-
-  /// The most recently accepted camera capture dimensions and frame rate.
-  VideoFormat? _captureFormat;
-
-  /// Whether local publication uses custom rather than camera video.
-  bool get usesExternalVideo => _usesExternalVideo;
-
-  /// Whether the current camera input has enabled microphone capture for room publication.
-  bool get isMicrophoneCapturing => _isMicrophoneCapturing;
-
   /// Reapplies retained encoding after room publication changes its native connection.
   Future<void> reapplyVideoConfiguration() async {
     final encoding = _encoding;
@@ -191,9 +201,6 @@ class AgoraRtcPlatform implements RtcPlatform {
       await configureVideoEncoding(encoding);
     }
   }
-
-  /// The opted-in custom audio track, or null for video-only input.
-  int? get externalAudioTrackID => _externalAudioTrackID;
 
   /// Initializes an Agora engine with camera and microphone capture disabled.
   ///
@@ -259,13 +266,6 @@ class AgoraRtcPlatform implements RtcPlatform {
 
     return room;
   }
-
-  /// The native input binding for the currently selected local media source.
-  @override
-  LocalStream get localStream => LocalStream(
-    engine: engine,
-    isExternal: _usesExternalVideo,
-  );
 
   /// Applies encoding to the current RTC connection, or to the preview engine before join.
   ///

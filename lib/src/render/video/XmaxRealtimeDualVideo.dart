@@ -114,6 +114,40 @@ final class _XmaxRealtimeDualVideoState
   /// Whether display readiness has been reported for this remote binding.
   bool _didNotifyReady = false;
 
+  /// The configured fade-in duration, resolved to microseconds without overflowing a Duration.
+  Duration get _nextFadeInDuration {
+    final seconds = widget.remoteVideoFadeInDuration;
+
+    if (!seconds.isFinite || seconds <= 0) {
+      return Duration.zero;
+    }
+
+    final microseconds = (seconds * Duration.microsecondsPerSecond).clamp(
+      0,
+      0x7FFFFFFFFFFFFFFF,
+    );
+
+    return Duration(microseconds: microseconds.round());
+  }
+
+  /// The effective opacity of the remote video layer.
+  double get _remoteOpacity {
+    if (_isRemoteSuppressed || _remoteHandle?.value == null) {
+      return 0;
+    }
+
+    return _isRemoteVisible ? 1 : _pendingRemoteOpacity;
+  }
+
+  /// Whether the remote track has an available result-stream binding.
+  bool get _hasRemoteBinding {
+    final binding = _remoteHandle?.value;
+
+    return !_isRemoteSuppressed &&
+        binding is RemoteVideoRenderBinding &&
+        binding.firstFrameRendered;
+  }
+
   /// Observes the initial remote track's rendering and removal events.
   @override
   void initState() {
@@ -303,31 +337,6 @@ final class _XmaxRealtimeDualVideoState
     });
   }
 
-  /// The configured fade-in duration, resolved to microseconds without overflowing a Duration.
-  Duration get _nextFadeInDuration {
-    final seconds = widget.remoteVideoFadeInDuration;
-
-    if (!seconds.isFinite || seconds <= 0) {
-      return Duration.zero;
-    }
-
-    final microseconds = (seconds * Duration.microsecondsPerSecond).clamp(
-      0,
-      0x7FFFFFFFFFFFFFFF,
-    );
-
-    return Duration(microseconds: microseconds.round());
-  }
-
-  /// The effective opacity of the remote video layer.
-  double get _remoteOpacity {
-    if (_isRemoteSuppressed || _remoteHandle?.value == null) {
-      return 0;
-    }
-
-    return _isRemoteVisible ? 1 : _pendingRemoteOpacity;
-  }
-
   /// Hides remote video and waits for frame submission before allowing native resources to be
   /// released.
   Future<void> _prepareForRemoteRemoval() {
@@ -371,14 +380,5 @@ final class _XmaxRealtimeDualVideoState
         _concealment = null;
       }
     });
-  }
-
-  /// Whether the remote track has an available result-stream binding.
-  bool get _hasRemoteBinding {
-    final binding = _remoteHandle?.value;
-
-    return !_isRemoteSuppressed &&
-        binding is RemoteVideoRenderBinding &&
-        binding.firstFrameRendered;
   }
 }

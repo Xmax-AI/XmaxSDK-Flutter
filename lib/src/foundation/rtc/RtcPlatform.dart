@@ -22,6 +22,9 @@ import 'VideoEncodingConfiguration.dart';
 /// An engine interface separate from connection waits, timeouts, and leases.
 abstract interface class RtcPlatform {
 
+  /// The current native input binding, without a dependency on video views.
+  LocalStream get localStream;
+
   /// Configures owned remote frame output without changing media subscriptions or volume.
   ///
   /// Parameters:
@@ -137,9 +140,6 @@ abstract interface class RtcPlatform {
     required String roomID,
     required Duration leaveTimeout,
   });
-
-  /// The current native input binding, without a dependency on video views.
-  LocalStream get localStream;
 
   /// Closes callbacks and releases native resources.
   Future<void> destroy();

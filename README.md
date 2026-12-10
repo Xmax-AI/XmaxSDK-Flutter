@@ -164,7 +164,7 @@ We introduce XmaxSDK, a Flutter SDK designed for real-time interactive video gen
 ## Installation
 
 ```bash
-flutter pub add xmax_sdk:1.1.2
+flutter pub add xmax_sdk:2.2.0
 ```
 
 <br>
@@ -325,7 +325,7 @@ final client = XmaxClient(configuration: XmaxConfiguration(
 
 // Initialize the realtime manager
 final realtime = client.createRealtimeManager(
-  options: const RealtimeConfiguration(model: RealtimeModel.x2_1),
+  configuration: const RealtimeConfiguration(model: RealtimeModel.x2_2),
 );
 
 // Create the video view

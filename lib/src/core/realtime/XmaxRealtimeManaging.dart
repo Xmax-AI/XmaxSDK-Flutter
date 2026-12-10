@@ -10,11 +10,10 @@
 
 import '../../foundation/media/camera/CameraPosition.dart';
 import '../../foundation/rtc/VideoStatistics.dart';
-import '../../service/realtime/RealtimeCameraPreset.dart';
+import '../../service/realtime/RealtimeCameraRatio.dart';
 import '../../service/realtime/RealtimeContext.dart';
 import '../../service/realtime/RealtimeMediaStream.dart';
 import '../../service/realtime/RealtimeNetworkQuality.dart';
-import '../../service/realtime/RealtimePerformanceAlarm.dart';
 import '../../service/realtime/RealtimeState.dart';
 import '../../service/realtime/RealtimeMediaFrame.dart';
 import '../../service/realtime/RealtimeVideoFormat.dart';
@@ -24,6 +23,31 @@ import 'RealtimeConfiguration.dart';
 
 /// An interface for local media, realtime connections, and video generation.
 abstract interface class XmaxRealtimeManaging {
+
+  /// The realtime configuration used by this manager.
+  RealtimeConfiguration get configuration;
+
+  /// The current connection and generation state.
+  Future<RealtimeState> get currentState;
+
+  /// The camera capture format, or null without a camera stream; transport adaptation does not
+  /// change it.
+  Future<RealtimeVideoFormat?> get currentCameraFormat;
+
+  /// The applied uplink level, or null before connection completes or after disconnection begins.
+  Future<RealtimeQualityLevel?> get uplinkQualityLevel;
+
+  /// The submitted downlink level; the corresponding video dimensions may change later.
+  /// Null before connection completes or after disconnection begins.
+  Future<RealtimeQualityLevel?> get downlinkQualityLevel;
+
+  /// The local media preview volume, from 0 to 1.
+  /// Camera and external sources have no local audio player and return the default value of 0.45.
+  Future<double> get localAudioVolume;
+
+  /// The remote audio playback volume, from 0 to 1 in increments of 0.01.
+  /// Initially 1.0; camera and external source bindings reset it to 0.
+  Future<double> get remoteAudioVolume;
 
   /// Sets one listener for result-user PCM and decoded video on their shared rendering timeline.
   ///
@@ -42,40 +66,20 @@ abstract interface class XmaxRealtimeManaging {
     RealtimeMediaFrameListener? listener,
   );
 
-  /// The realtime configuration used by this manager.
-  RealtimeConfiguration get options;
-
-  /// The current connection and generation state.
-  Future<RealtimeState> get currentState;
-
-  /// The camera capture format, or null without a camera stream; transport adaptation does not
-  /// change it.
-  Future<RealtimeVideoFormat?> get currentCameraVideoFormat;
-
-  /// The preset matching the camera dimensions, or null without a camera or matching preset.
-  Future<RealtimeCameraPreset?> get currentCameraPreset;
-
-  /// The applied uplink level, or null before connection completes or after disconnection begins.
-  Future<RealtimeQualityLevel?> get uplinkQualityLevel;
-
-  /// The submitted downlink level; the corresponding video dimensions may change later.
-  /// Null before connection completes or after disconnection begins.
-  Future<RealtimeQualityLevel?> get downlinkQualityLevel;
-
   /// Updates a ready, disconnected camera stream while preserving its track and view bindings.
   ///
-  /// Provide exactly one format or preset while the preview is ready and disconnected.
+  /// Provide exactly one format or ratio while the preview is ready and disconnected.
   ///
   /// Parameters:
   /// - [videoFormat]: The complete capture format, with dimensions supported by the model.
-  /// - [preset]: The resolution preset; preserves the current frame rate, bitrate, and encoding
-  ///   preference.
+  /// - [ratio]: The framing ratio resolved by the selected model. Preserves the current frame
+  ///   rate, bitrate, and encoding preference.
   ///
   /// The returned future completes with an error if the state or format is invalid,
   /// another media operation conflicts, or configuration fails.
   Future<void> updateCameraFormat({
     RealtimeVideoFormat? videoFormat,
-    RealtimeCameraPreset? preset,
+    RealtimeCameraRatio? ratio,
   });
 
   /// Changes the uplink encoding level without changing capture or generation dimensions.
@@ -101,14 +105,6 @@ abstract interface class XmaxRealtimeManaging {
   Future<void> setDownlinkQualityLevel(
     RealtimeQualityLevel level,
   );
-
-  /// The local media preview volume, from 0 to 1.
-  /// Camera and external sources have no local audio player and return the default value of 0.45.
-  Future<double> get localAudioVolume;
-
-  /// The remote audio playback volume, from 0 to 1 in increments of 0.01.
-  /// Initially 1.0; camera and external source bindings reset it to 0.
-  Future<double> get remoteAudioVolume;
 
   /// Sets the state listener and immediately delivers the current state.
   ///
@@ -152,14 +148,6 @@ abstract interface class XmaxRealtimeManaging {
     RealtimeNetworkQualityListener? listener,
   );
 
-  /// Sets the device performance alarm listener.
-  ///
-  /// Parameters:
-  /// - [listener]: The performance alarm listener, or null to remove it.
-  Future<void> setPerformanceAlarmListener(
-    RealtimePerformanceAlarmListener? listener,
-  );
-
   /// Sets the local media preview volume.
   ///
   /// Camera and external sources have no local audio player. Valid settings do not change the reported value of
@@ -186,15 +174,14 @@ abstract interface class XmaxRealtimeManaging {
 
   /// Creates a local camera stream and starts its preview.
   ///
-  /// Omitting both [videoFormat] and [preset] uses the model's default camera format.
+  /// Omitting both [videoFormat] and [ratio] uses the model's default camera format.
   /// State becomes ready after capture produces a frame and the preview is mounted.
   /// Observe state changes to wait for readiness.
   ///
   /// Parameters:
-  /// - [videoFormat]: The complete capture format; cannot be combined with [preset].
+  /// - [videoFormat]: The complete capture format; cannot be combined with [ratio].
   /// - [position]: The initial camera position; defaults to the front camera.
-  /// - [preset]: The resolution preset, using the matching model format's frame rate and encoding
-  ///   settings.
+  /// - [ratio]: The framing ratio resolved by the selected model using its default frame rate.
   /// - [useMicrophone]: Whether to request microphone access and capture audio during a realtime
   ///   connection. Defaults to false. Disconnecting stops microphone capture without stopping preview.
   ///
@@ -204,7 +191,7 @@ abstract interface class XmaxRealtimeManaging {
   Future<RealtimeMediaStream> createLocalCameraStream({
     RealtimeVideoFormat? videoFormat,
     CameraPosition position = CameraPosition.front,
-    RealtimeCameraPreset? preset,
+    RealtimeCameraRatio? ratio,
     bool useMicrophone = false,
   });
 

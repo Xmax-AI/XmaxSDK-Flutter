@@ -93,6 +93,15 @@ final class XmaxError implements Exception {
   /// The HTTP response status code, when available.
   final int? httpStatus;
 
+  /// The hash code consistent with value equality.
+  @override
+  int get hashCode => Object.hash(
+    code,
+    message,
+    apiCode,
+    httpStatus,
+  );
+
   /// Preserves an SDK error or wraps another exception as an internal error.
   ///
   /// Parameters:
@@ -132,13 +141,4 @@ final class XmaxError implements Exception {
           message == other.message &&
           apiCode == other.apiCode &&
           httpStatus == other.httpStatus;
-
-  /// The hash code consistent with value equality.
-  @override
-  int get hashCode => Object.hash(
-    code,
-    message,
-    apiCode,
-    httpStatus,
-  );
 }

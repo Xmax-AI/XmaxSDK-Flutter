@@ -20,7 +20,6 @@ import '../foundation/rtc/VideoStatistics.dart';
 import '../service/realtime/RealtimeContext.dart';
 import '../service/realtime/RealtimeError.dart';
 import '../service/realtime/RealtimeNetworkQuality.dart';
-import '../service/realtime/RealtimePerformanceAlarm.dart';
 import '../service/realtime/RealtimePoint.dart';
 import '../service/realtime/RealtimeSessionConnection.dart';
 import '../service/realtime/RealtimeTiming.dart';
@@ -137,75 +136,6 @@ final class StreamController implements StreamControlling {
   QualityConfiguration? get qualityConfiguration =>
       _qualityController.qualityConfiguration;
 
-  /// Prepares directional policies without configuring capture or returned dimensions.
-  ///
-  /// See [StreamControlling.prepareQuality] for the usage contract.
-  @override
-  Future<void> prepareQuality({
-    required RealtimeVideoFormat baseline,
-    required String model,
-    int minimumInputPixels = 0,
-    bool isAdaptiveQualityEnabled = true,
-  }) => _qualityController.prepareQuality(
-    baseline: baseline,
-    model: model,
-    minimumInputPixels: minimumInputPixels,
-    isAdaptiveQualityEnabled: isAdaptiveQualityEnabled,
-  );
-
-  /// Sets the internal adaptation listener without replacing your app's listener.
-  ///
-  /// Parameters:
-  /// - [listener]: The SDK sample handler, or null to disable adaptation.
-  @override
-  void setAdaptiveQualityListener(
-    void Function(
-      RealtimeNetworkQuality quality,
-      double sampledAt,
-    )? listener,
-  ) {
-    _qualityController.setAdaptiveQualityListener(listener);
-  }
-
-  /// Proposes directional levels without committing a transport update.
-  ///
-  /// Parameters:
-  /// - [quality]: The current directional network measurements.
-  /// - [sampledAt]: The sample's monotonic timestamp, in seconds.
-  ///
-  /// Returns independent candidates; null leaves that direction unchanged.
-  @override
-  QualityChange proposeQuality(
-    RealtimeNetworkQuality quality,
-    double sampledAt,
-  ) => _qualityController.proposeQuality(
-    quality,
-    sampledAt,
-    currentTime: _qualityController.currentTime,
-  );
-
-  /// Records a successfully applied level or a failed adjustment.
-  ///
-  /// Parameters:
-  /// - [level]: The attempted level.
-  /// - [downlink]: Whether this is the result-stream direction.
-  /// - [success]: Whether configuration completed successfully.
-  @override
-  Future<void> completeQuality(
-    RealtimeQualityLevel level, {
-    required bool downlink,
-    required bool success,
-  }) => _qualityController.completeQuality(
-    level,
-    downlink: downlink,
-    success: success,
-    now: _qualityController.currentTime,
-  );
-
-  /// Discards consecutive samples collected while adaptation was unavailable.
-  @override
-  void resetQualitySamples() => _qualityController.resetQualitySamples();
-
   /// The listener for remote connection and generation runtime errors.
   final RealtimeErrorListener? _errorListener;
 
@@ -284,6 +214,83 @@ final class StreamController implements StreamControlling {
   /// The identifiers of result video streams with subscriptions in progress.
   final _subscribingVideo = <String>{};
 
+  /// Whether a generation task is starting or running.
+  @override
+  bool get hasGenerationTask => _generationTaskID != null;
+
+  /// The remote playback volume, from 0 to 1 in increments of 0.01.
+  @override
+  double get remoteAudioVolume => _remoteAudioVolumePercentage / 100;
+
+  /// Prepares directional policies without configuring capture or returned dimensions.
+  ///
+  /// See [StreamControlling.prepareQuality] for the usage contract.
+  @override
+  Future<void> prepareQuality({
+    required RealtimeVideoFormat baseline,
+    required String model,
+    int minimumInputPixels = 0,
+    bool isAdaptiveQualityEnabled = true,
+  }) => _qualityController.prepareQuality(
+    baseline: baseline,
+    model: model,
+    minimumInputPixels: minimumInputPixels,
+    isAdaptiveQualityEnabled: isAdaptiveQualityEnabled,
+  );
+
+  /// Sets the internal adaptation listener without replacing your app's listener.
+  ///
+  /// Parameters:
+  /// - [listener]: The SDK sample handler, or null to disable adaptation.
+  @override
+  void setAdaptiveQualityListener(
+    void Function(
+      RealtimeNetworkQuality quality,
+      double sampledAt,
+    )? listener,
+  ) {
+    _qualityController.setAdaptiveQualityListener(listener);
+  }
+
+  /// Proposes directional levels without committing a transport update.
+  ///
+  /// Parameters:
+  /// - [quality]: The current directional network measurements.
+  /// - [sampledAt]: The sample's monotonic timestamp, in seconds.
+  ///
+  /// Returns independent candidates; null leaves that direction unchanged.
+  @override
+  QualityChange proposeQuality(
+    RealtimeNetworkQuality quality,
+    double sampledAt,
+  ) => _qualityController.proposeQuality(
+    quality,
+    sampledAt,
+    currentTime: _qualityController.currentTime,
+  );
+
+  /// Records a successfully applied level or a failed adjustment.
+  ///
+  /// Parameters:
+  /// - [level]: The attempted level.
+  /// - [downlink]: Whether this is the result-stream direction.
+  /// - [success]: Whether configuration completed successfully.
+  @override
+  Future<void> completeQuality(
+    RealtimeQualityLevel level, {
+    required bool downlink,
+    required bool success,
+  }) => _qualityController.completeQuality(
+    level,
+    downlink: downlink,
+    success: success,
+    now: _qualityController.currentTime,
+  );
+
+  /// Discards consecutive samples collected while adaptation was unavailable.
+  @override
+  void resetQualitySamples() => _qualityController.resetQualitySamples();
+
   /// Sets the uplink statistics listener; reports null when publication stops or the room
   /// disconnects.
   ///
@@ -303,14 +310,6 @@ final class StreamController implements StreamControlling {
     DownlinkVideoStatisticsListener? listener,
   ) => _qualityController.setDownlinkVideoStatisticsListener(listener);
 
-  /// Whether a generation task is starting or running.
-  @override
-  bool get hasGenerationTask => _generationTaskID != null;
-
-  /// The remote playback volume, from 0 to 1 in increments of 0.01.
-  @override
-  double get remoteAudioVolume => _remoteAudioVolumePercentage / 100;
-
   /// Resolves the video bitrate budget and applies RTC encoding settings.
   ///
   /// Parameters:
@@ -329,17 +328,6 @@ final class StreamController implements StreamControlling {
     RealtimeNetworkQualityListener? listener,
   ) {
     _qualityController.setNetworkQualityListener(listener);
-  }
-
-  /// Sets the listener for performance limitation and recovery events.
-  ///
-  /// Parameters:
-  /// - [listener]: The event listener, or null to remove it.
-  @override
-  void setPerformanceAlarmListener(
-    RealtimePerformanceAlarmListener? listener,
-  ) {
-    _qualityController.setPerformanceAlarmListener(listener);
   }
 
   /// Sets remote volume from 0 to 1 in increments of 0.01; retains the last applied value on

@@ -29,6 +29,13 @@ final class RealtimeContext {
   /// The reference image URL or path, or null to omit a reference image.
   final String? referencePath;
 
+  /// The hash code consistent with value equality.
+  @override
+  int get hashCode => Object.hash(
+    prompt,
+    referencePath,
+  );
+
   /// Trims a reference path and converts whitespace-only input to null.
   ///
   /// Parameters:
@@ -55,11 +62,4 @@ final class RealtimeContext {
       other is RealtimeContext &&
           prompt == other.prompt &&
           referencePath == other.referencePath;
-
-  /// The hash code consistent with value equality.
-  @override
-  int get hashCode => Object.hash(
-    prompt,
-    referencePath,
-  );
 }

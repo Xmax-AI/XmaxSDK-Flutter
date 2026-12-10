@@ -5,20 +5,20 @@ void main() {
   test(
     'realtime adaptation defaults on and participates in value equality',
     () {
-      const enabled = RealtimeConfiguration(model: RealtimeModel.x2_1);
+      const enabled = RealtimeConfiguration(model: RealtimeModel.x2_2);
       const same = RealtimeConfiguration(
-        model: RealtimeModel.x2_1,
+        model: RealtimeModel.x2_2,
         isAdaptiveQualityEnabled: true,
       );
       const disabled = RealtimeConfiguration(
-        model: RealtimeModel.x2_1,
+        model: RealtimeModel.x2_2,
         isAdaptiveQualityEnabled: false,
       );
       expect(enabled.isAdaptiveQualityEnabled, isTrue);
       expect(enabled, same);
       expect(enabled.hashCode, same.hashCode);
       expect(enabled, isNot(disabled));
-      expect(enabled.model, RealtimeModel.x2_1);
+      expect(enabled.model, RealtimeModel.x2_2);
     },
   );
 

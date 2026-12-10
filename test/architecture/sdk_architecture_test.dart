@@ -7,7 +7,7 @@ import 'package:xmax_sdk/src/core/realtime/XmaxRealtimeFactory.dart';
 import 'package:xmax_sdk/src/core/realtime/XmaxRealtimeLifecycleManager.dart';
 import 'package:xmax_sdk/src/service/media/RealtimeMediaSource.dart' as media;
 import 'package:xmax_sdk/src/service/network/ApiServicing.dart';
-import 'package:xmax_sdk/src/service/realtime/RealtimeCameraPreset.dart'
+import 'package:xmax_sdk/src/service/realtime/RealtimeCameraRatio.dart'
     as camera;
 import 'package:xmax_sdk/src/service/realtime/RealtimeModel.dart' as model;
 import 'package:xmax_sdk/src/stream/quality/RealtimeQualityLevel.dart'
@@ -60,9 +60,9 @@ void main() {
   });
 
   test('public entry points expose the same relocated domain types', () {
-    expect(identical(RealtimeModel.x2_1, model.RealtimeModel.x2_1), isTrue);
+    expect(identical(RealtimeModel.x2_2, model.RealtimeModel.x2_2), isTrue);
     expect(
-      identical(RealtimeModel.x2_1, compatibility.RealtimeModel.x2_1),
+      identical(RealtimeModel.x2_2, compatibility.RealtimeModel.x2_2),
       isTrue,
     );
     expect(
@@ -71,8 +71,8 @@ void main() {
     );
     expect(
       identical(
-        RealtimeCameraPreset.resolution1408x1408,
-        camera.RealtimeCameraPreset.resolution1408x1408,
+        RealtimeCameraRatio.ratio1x1,
+        camera.RealtimeCameraRatio.ratio1x1,
       ),
       isTrue,
     );
@@ -80,21 +80,6 @@ void main() {
       identical(RealtimeQualityLevel.l2, quality.RealtimeQualityLevel.l2),
       isTrue,
     );
-  });
-
-  test('public model capabilities expose X2.1 and X2.1 Flash', () {
-    expect(RealtimeModel.values, [
-      RealtimeModel.x2_1,
-      RealtimeModel.x2_1_flash,
-    ]);
-    expect(
-      RealtimeModel.x2_1.defaultCameraVideoFormat,
-      const RealtimeVideoFormat(width: 1080, height: 1920, fps: 30),
-    );
-    expect(RealtimeModel.x2_1.supportedVideoFormats.length, 5);
-    expect(RealtimeModel.x2_1.minimumInputPixels, 200000);
-    expect(RealtimeModel.x2_1.maximumInputPixels, 2100000);
-    expect(RealtimeModel.x2_1.inputSizeAlignment, 32);
   });
 
   test('lower layers do not import realtime domain types from Core', () {
@@ -158,7 +143,7 @@ void main() {
     () async {
       final api = _RecordingApi();
       final components = XmaxRealtimeFactory.make(
-        options: const RealtimeConfiguration(model: RealtimeModel.x2_1),
+        configuration: const RealtimeConfiguration(model: RealtimeModel.x2_2),
         apiService: api,
       );
       expect(

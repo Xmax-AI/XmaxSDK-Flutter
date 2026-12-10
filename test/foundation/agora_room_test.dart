@@ -111,7 +111,7 @@ void main() {
     () async {
       final engine = _Engine();
       final quality = QualityController();
-      var network = 0, statistics = 0, alarms = 0;
+      var network = 0, statistics = 0;
       quality.setNetworkQualityListener((_) {
         network++;
         throw StateError('app failed');
@@ -119,7 +119,6 @@ void main() {
       quality.setUplinkVideoStatisticsListener((value) {
         if (value != null) statistics++;
       });
-      quality.setPerformanceAlarmListener((_) => alarms++);
       quality.setUplinkVideoStatisticsEnabled(true);
       final room = _room(
         engine: engine,
@@ -147,12 +146,10 @@ void main() {
         const LocalVideoStats(
           encodedFrameWidth: 1024,
           encodedFrameHeight: 1920,
-          qualityAdaptIndication: QualityAdaptIndication.adaptDownBandwidth,
         ),
       );
       expect(network, 1);
       expect(statistics, 1);
-      expect(alarms, 1);
       final connection = room.connection;
       await room.destroy();
       handler.onNetworkQuality!(
@@ -468,8 +465,6 @@ AgoraRtcRoom _room({
         qualityListener?.call()?.onUplinkVideoStatistics(statistics);
       case RtcRoomDownlinkVideoStatistics(:final statistics):
         qualityListener?.call()?.onDownlinkVideoStatistics(statistics);
-      case RtcRoomPerformanceAlarm(:final alarm):
-        qualityListener?.call()?.onPerformanceAlarm(alarm);
     }
   });
   return room;

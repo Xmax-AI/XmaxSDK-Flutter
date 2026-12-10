@@ -4,50 +4,40 @@ import 'package:xmax_sdk/xmax_sdk.dart';
 
 import '../../localization/xlab_localization.dart';
 
-String realtimeCameraAspectRatio(RealtimeVideoFormat format) {
-  // Use the same widescreen labels for the two nearby Flash capture ratios.
-  switch ((format.width, format.height)) {
-    case (704, 1280):
-      return '9:16';
-    case (1280, 704):
-      return '16:9';
-  }
-  final divisor = format.width.gcd(format.height);
-  return '${format.width ~/ divisor}:${format.height ~/ divisor}';
-}
+String _ratioLabel(RealtimeCameraRatio ratio) => switch (ratio) {
+  RealtimeCameraRatio.ratio16x9 => '16:9',
+  RealtimeCameraRatio.ratio9x16 => '9:16',
+  RealtimeCameraRatio.ratio1x1 => '1:1',
+  RealtimeCameraRatio.ratio3x4 => '3:4',
+  RealtimeCameraRatio.ratio4x3 => '4:3',
+};
 
-VideoContentMode realtimeCameraContentMode(RealtimeVideoFormat format) =>
-    realtimeCameraAspectRatio(format) == '9:16'
+VideoContentMode realtimeCameraContentMode(RealtimeCameraRatio ratio) =>
+    ratio == RealtimeCameraRatio.ratio9x16
     ? VideoContentMode.fill
     : VideoContentMode.fit;
 
-Future<RealtimeVideoFormat?> showRealtimeCameraFormatMenu({
+Future<RealtimeCameraRatio?> showRealtimeCameraFormatMenu({
   required BuildContext context,
-  required List<RealtimeVideoFormat> formats,
-  required RealtimeVideoFormat currentFormat,
-  required ValueChanged<Route<RealtimeVideoFormat>> onPresented,
+  required RealtimeCameraRatio currentRatio,
+  required ValueChanged<Route<RealtimeCameraRatio>> onPresented,
 }) {
-  final route = CupertinoModalPopupRoute<RealtimeVideoFormat>(
+  final route = CupertinoModalPopupRoute<RealtimeCameraRatio>(
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     builder: (context) => CupertinoActionSheet(
       key: const ValueKey('realtime-camera-format-menu'),
       title: Text(XLabLocalization.shared.text('realtime.camera.format')),
       actions: [
-        for (final format in formats)
+        for (final ratio in RealtimeCameraRatio.values)
           CupertinoActionSheetAction(
-            key: ValueKey(
-              'realtime-camera-format-${format.width}x${format.height}',
-            ),
-            isDefaultAction:
-                format.width == currentFormat.width &&
-                format.height == currentFormat.height,
-            onPressed: () => Navigator.of(context).pop(format),
+            key: ValueKey('realtime-camera-format-${ratio.name}'),
+            isDefaultAction: ratio == currentRatio,
+            onPressed: () => Navigator.of(context).pop(ratio),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(realtimeCameraAspectRatio(format)),
-                if (format.width == currentFormat.width &&
-                    format.height == currentFormat.height) ...[
+                Text(_ratioLabel(ratio)),
+                if (ratio == currentRatio) ...[
                   const SizedBox(width: 8),
                   const Icon(Icons.check_rounded, size: 18),
                 ],

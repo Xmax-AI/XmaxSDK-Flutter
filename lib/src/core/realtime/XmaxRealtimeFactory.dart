@@ -19,13 +19,11 @@ import '../../render/RenderControlling.dart';
 import '../../service/media/MediaService.dart';
 import '../../service/media/MediaServicing.dart';
 import '../../service/network/ApiServicing.dart';
-import '../../service/realtime/RealtimeModel.dart';
 import '../../service/realtime/RealtimeSessionService.dart';
 import '../../service/realtime/RealtimeState.dart';
 import '../../service/realtime/RealtimeTiming.dart';
 import '../../stream/StreamController.dart';
 import '../../stream/StreamControlling.dart';
-import '../../stream/room/RoomController.dart';
 import 'RealtimeConfiguration.dart';
 import 'XmaxRealtimeConnectionManager.dart';
 import 'XmaxRealtimeErrorManager.dart';
@@ -82,17 +80,17 @@ abstract final class XmaxRealtimeFactory {
   /// Creates the components for a realtime manager without starting capture or a connection.
   ///
   /// Parameters:
-  /// - [options]: The realtime model configuration.
+  /// - [configuration]: The realtime model configuration.
   /// - [apiService]: The service used to create and maintain server sessions.
   ///
   /// Returns the configured components and their shared lifecycle manager.
   static XmaxRealtimeComponents make({
-    required RealtimeConfiguration options,
+    required RealtimeConfiguration configuration,
     required ApiServicing apiService,
   }) {
     final errorManager = XmaxRealtimeErrorManager();
     final rtcManager = RtcManager();
-    final mediaService = MediaService(model: options.model);
+    final mediaService = MediaService(model: configuration.model);
     final renderController = RenderController(
       rtcManager: rtcManager,
       onError: (
@@ -102,11 +100,6 @@ abstract final class XmaxRealtimeFactory {
     final timing = RealtimeTiming();
     final streamController = StreamController(
       rtcManager: rtcManager,
-      roomController: RoomController(
-        rtcManager: rtcManager,
-        timing: timing,
-        retryCommands: options.model == RealtimeModel.x2_1,
-      ),
       timing: timing,
       errorListener: errorManager.forward,
       localMediaErrorListener: (

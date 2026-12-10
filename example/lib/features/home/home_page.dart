@@ -34,6 +34,7 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   static const _apiKeyStorageKey = 'xlab.realtime.apiKey';
   static const _modelStorageKey = 'xlab.realtime.model';
+  static const _defaultModel = RealtimeModel.x2_2;
   static const _isImagePipelineEnabled = false;
   final _apiKeyController = TextEditingController();
   final _preferences = SharedPreferencesAsync();
@@ -43,7 +44,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   int _apiKeyEditVersion = 0;
   bool _obscureApiKey = true;
   bool _isPickingImage = false;
-  RealtimeModel _selectedModel = RealtimeModel.x2_1;
+  RealtimeModel _selectedModel = _defaultModel;
   int _modelSelectionVersion = 0;
 
   String get _minimumOS => switch (defaultTargetPlatform) {
@@ -106,7 +107,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
     final selected = RealtimeModel.values.firstWhere(
       (model) => model.value == saved,
-      orElse: () => RealtimeModel.x2_1,
+      orElse: () => _defaultModel,
     );
     setState(() => _selectedModel = selected);
   }

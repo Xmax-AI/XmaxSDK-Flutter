@@ -1,6 +1,6 @@
 # Miscellaneous
 # Internal working documents stay local.
-/docs/
+/AGENTS.md
 .cicd/
 /CHANGELOG.md
 *.class

@@ -205,6 +205,18 @@ final class ApiService implements ApiServicing {
   /// The default API request timeout.
   static const Duration defaultTimeoutInterval = Duration(seconds: 15);
 
+  /// The API key used to access Xmax services. Do not include it in public source or logs.
+  final String _apiKey;
+
+  /// The API base URL resolved from an override or environment at creation.
+  final Uri _baseURL;
+
+  /// The request timeout limit.
+  final Duration _timeout;
+
+  /// The replaceable HTTP request transport.
+  final ApiTransport _transport;
+
   /// Resolves the API base URL for the specified storage environment.
   ///
   /// Parameters:
@@ -220,18 +232,6 @@ final class ApiService implements ApiServicing {
     ),
     XmaxEnvironment.global => Uri.parse('https://api.xmax.cloud/open/api/v1'),
   };
-
-  /// The API key used to access Xmax services. Do not include it in public source or logs.
-  final String _apiKey;
-
-  /// The API base URL resolved from an override or environment at creation.
-  final Uri _baseURL;
-
-  /// The request timeout limit.
-  final Duration _timeout;
-
-  /// The replaceable HTTP request transport.
-  final ApiTransport _transport;
 
   /// Executes an authenticated request with a timeout and decodes its response into the target
   /// type.

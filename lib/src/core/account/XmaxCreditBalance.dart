@@ -19,6 +19,10 @@ final class XmaxCreditBalance {
   /// Remaining credits as a finite, nonnegative value, including fractional credits.
   final double currentBalance;
 
+  /// The hash code consistent with value equality.
+  @override
+  int get hashCode => currentBalance.hashCode;
+
   /// Whether [other] has the same value.
   @override
   bool operator ==(
@@ -29,10 +33,6 @@ final class XmaxCreditBalance {
         other,
       ) ||
       other is XmaxCreditBalance && currentBalance == other.currentBalance;
-
-  /// The hash code consistent with value equality.
-  @override
-  int get hashCode => currentBalance.hashCode;
 }
 
 /// Creates a credit balance from a validated account response.

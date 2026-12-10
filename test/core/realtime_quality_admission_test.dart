@@ -304,8 +304,8 @@ class _Fixture {
       timing: timing,
     );
     manager = XmaxRealtimeManager.internal(
-      options: RealtimeConfiguration(
-        model: RealtimeModel.x2_1,
+      configuration: RealtimeConfiguration(
+        model: RealtimeModel.x2_2,
         isAdaptiveQualityEnabled: adaptive,
       ),
       mediaController: media,

@@ -49,14 +49,6 @@ final class AgoraRtcRoom implements RtcRoom {
     RtcRoomEvent event,
   )? _listener;
 
-  /// Sets room event delivery without changing native subscriptions.
-  @override
-  void setEventListener(
-    void Function(
-      RtcRoomEvent event,
-    )? listener,
-  ) => _listener = _isClosed ? null : listener;
-
   /// The deadline for native leave and its callback; defaults to 2 seconds.
   final Duration leaveTimeout;
 
@@ -125,6 +117,14 @@ final class AgoraRtcRoom implements RtcRoom {
 
   /// Whether native join has completed and the room remains open.
   bool get isJoined => !_isClosed && _connection != null;
+
+  /// Sets room event delivery without changing native subscriptions.
+  @override
+  void setEventListener(
+    void Function(
+      RtcRoomEvent event,
+    )? listener,
+  ) => _listener = _isClosed ? null : listener;
 
   /// Checks whether a callback belongs to the current open room.
   ///

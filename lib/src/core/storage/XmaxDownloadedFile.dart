@@ -23,6 +23,13 @@ final class XmaxDownloadedFile {
   /// The file size, in bytes.
   final int byteCount;
 
+  /// The hash code consistent with value equality.
+  @override
+  int get hashCode => Object.hash(
+    fileURL,
+    byteCount,
+  );
+
   /// Whether [other] has the same value.
   @override
   bool operator ==(
@@ -35,13 +42,6 @@ final class XmaxDownloadedFile {
       other is XmaxDownloadedFile &&
           fileURL == other.fileURL &&
           byteCount == other.byteCount;
-
-  /// The hash code consistent with value equality.
-  @override
-  int get hashCode => Object.hash(
-    fileURL,
-    byteCount,
-  );
 }
 
 /// Creates a download result from a local file and its byte count.

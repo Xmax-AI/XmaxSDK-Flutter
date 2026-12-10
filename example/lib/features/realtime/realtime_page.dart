@@ -35,7 +35,7 @@ class RealtimePage extends StatefulWidget {
   const RealtimePage({
     required this.apiKey,
     this.environment = XmaxEnvironment.china,
-    this.model = RealtimeModel.x2_1,
+    this.model = RealtimeModel.x2_2,
     this.customTrajectory = false,
     this.localInput,
     this.realtimeManager,
@@ -67,9 +67,9 @@ class _RealtimePageState extends State<RealtimePage>
   };
   RealtimeMediaStream? _localStream;
   RealtimeMediaStream? _remoteStream;
-  RealtimeVideoFormat? _preferredCameraFormat;
+  RealtimeCameraRatio? _preferredCameraRatio;
   Future<void>? _cameraFormatOperation;
-  Route<RealtimeVideoFormat>? _cameraFormatRoute;
+  Route<RealtimeCameraRatio>? _cameraFormatRoute;
   RealtimeState _state = const RealtimeState(
     connectionState: RealtimeConnectionState.idle,
   );
@@ -107,10 +107,8 @@ class _RealtimePageState extends State<RealtimePage>
       ? XLabTrajectoryRenderer()
       : null;
 
-  RealtimeVideoFormat get _currentCameraFormat =>
-      _localStream?.videoTrack?.videoFormat ??
-      _preferredCameraFormat ??
-      widget.model.defaultCameraVideoFormat;
+  RealtimeCameraRatio get _currentCameraRatio =>
+      _preferredCameraRatio ?? RealtimeCameraRatio.ratio9x16;
 
   bool get _canChangeCameraFormat =>
       widget.localInput == null &&
@@ -199,7 +197,7 @@ class _RealtimePageState extends State<RealtimePage>
     _manager =
         widget.realtimeManager ??
         client.createRealtimeManager(
-          options: RealtimeConfiguration(model: widget.model),
+          configuration: RealtimeConfiguration(model: widget.model),
         );
     _videoRecorder = RealtimeVideoRecorder(
       manager: _manager,
@@ -280,8 +278,6 @@ class _RealtimePageState extends State<RealtimePage>
         }
       });
     });
-    // Performance alarms remain available in SDK logs; XLab does not promote
-    // transient quality warnings to user-facing errors.
   }
 
   Future<void> _startLocalMedia() async {
@@ -330,7 +326,7 @@ class _RealtimePageState extends State<RealtimePage>
         }
       } else {
         stream = await _manager.createLocalCameraStream(
-          videoFormat: _preferredCameraFormat,
+          ratio: _preferredCameraRatio,
           useMicrophone: true,
         );
         if (_isCurrentRealtimeOperation(operation)) _audioControls.reset(0);
@@ -686,12 +682,11 @@ class _RealtimePageState extends State<RealtimePage>
     if (!_canChangeCameraFormat || _cameraFormatRoute != null) return;
 
     final operation = _realtimeOperationVersion;
-    final RealtimeVideoFormat? selected;
+    final RealtimeCameraRatio? selected;
     try {
       selected = await showRealtimeCameraFormatMenu(
         context: context,
-        formats: widget.model.supportedVideoFormats,
-        currentFormat: _currentCameraFormat,
+        currentRatio: _currentCameraRatio,
         onPresented: (route) => _cameraFormatRoute = route,
       );
     } finally {
@@ -706,12 +701,8 @@ class _RealtimePageState extends State<RealtimePage>
     await _updateCameraFormat(selected);
   }
 
-  Future<void> _updateCameraFormat(RealtimeVideoFormat format) async {
-    if (!_canChangeCameraFormat) return;
-    final current = _currentCameraFormat;
-    if (current.width == format.width && current.height == format.height) {
-      return;
-    }
+  Future<void> _updateCameraFormat(RealtimeCameraRatio ratio) async {
+    if (!_canChangeCameraFormat || ratio == _currentCameraRatio) return;
 
     final operation = ++_realtimeOperationVersion;
     setState(() {
@@ -720,11 +711,11 @@ class _RealtimePageState extends State<RealtimePage>
     });
     Future<void>? update;
     try {
-      update = _manager.updateCameraFormat(videoFormat: format);
+      update = _manager.updateCameraFormat(ratio: ratio);
       _cameraFormatOperation = update;
       await update;
       if (_isCurrentRealtimeOperation(operation)) {
-        setState(() => _preferredCameraFormat = format);
+        setState(() => _preferredCameraRatio = ratio);
       }
     } catch (error) {
       if (_isCurrentRealtimeOperation(operation)) _showError(error);
@@ -1055,7 +1046,7 @@ class _RealtimePageState extends State<RealtimePage>
                         onRemoteVideoReady: _remoteVideoDidBecomeReady,
                         videoContentMode: _externalVideoPath != null
                             ? VideoContentMode.fit
-                            : realtimeCameraContentMode(_currentCameraFormat),
+                            : realtimeCameraContentMode(_currentCameraRatio),
                         trajectoryRenderer: _customRenderer,
                       ),
                     ),

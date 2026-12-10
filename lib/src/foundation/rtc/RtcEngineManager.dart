@@ -52,12 +52,6 @@ final class RtcEngineManager {
   /// The factory for native RTC engine resources.
   final Future<RtcPlatform> Function() _createEngine;
 
-  /// Creates native RTC resources using the configured application identifier.
-  ///
-  /// Returns initialized platform resources with local capture disabled.
-  static Future<RtcPlatform> _createNativeEngine() =>
-      AgoraRtcPlatform.create(defaultAppID);
-
   /// The current exclusive engine lease.
   RtcEngineLease? _activeLease;
 
@@ -69,6 +63,15 @@ final class RtcEngineManager {
     code: XmaxErrorCode.cancelled,
     message: 'RTC engine acquisition was cancelled',
   );
+
+  /// Whether serialized RTC engine creation is active.
+  bool _creating = false;
+
+  /// Creates native RTC resources using the configured application identifier.
+  ///
+  /// Returns initialized platform resources with local capture disabled.
+  static Future<RtcPlatform> _createNativeEngine() =>
+      AgoraRtcPlatform.create(defaultAppID);
 
   /// Acquires an exclusive RTC engine lease in request order.
   ///
@@ -212,9 +215,6 @@ final class RtcEngineManager {
       _creating = false;
     }
   }
-
-  /// Whether serialized RTC engine creation is active.
-  bool _creating = false;
 }
 
 /// A pending exclusive engine acquisition and its cancellation validity.

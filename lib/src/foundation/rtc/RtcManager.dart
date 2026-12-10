@@ -31,34 +31,6 @@ import 'VideoEncodingConfiguration.dart';
 /// Coordinates a shared engine lease, camera preview, and one room lifecycle.
 final class RtcManager implements RtcManaging {
 
-  /// Configures frame output for the current engine lease only.
-  ///
-  /// See [RtcManaging.setRemoteMediaFrameListener] for the delivery contract.
-  @override
-  Future<void> setRemoteMediaFrameListener({
-    required RemoteStream? stream,
-    required void Function(
-      RealtimeMediaFrameContent content,
-    )? listener,
-  }) async {
-    final lease = _lease;
-    if (lease == null && listener == null) {
-      return;
-    }
-    await _platform.setRemoteMediaFrameListener(
-      stream: stream,
-      listener: listener,
-    );
-  }
-
-  /// Creates an RTC capture and room manager.
-  ///
-  /// Parameters:
-  /// - [engineManager]: The engine lease allocator; defaults to the process-wide allocator.
-  RtcManager({
-    RtcEngineManager? engineManager,
-  }) : _engineManager = engineManager ?? RtcEngineManager.shared;
-
   /// The deadline for RTC join and signaling queue readiness.
   static const joinTimeout = Duration(seconds: 15);
 
@@ -119,6 +91,48 @@ final class RtcManager implements RtcManaging {
   /// See [RtcManaging.localStream] for lifecycle requirements.
   @override
   LocalStream get localStream => _platform.localStream;
+
+  /// The current open room; throws an RTC error if unavailable.
+  RtcRoom get _requiredRoom {
+    final room = _room;
+
+    if (room == null || room.isClosed) {
+      throw const XmaxError(
+        code: XmaxErrorCode.rtcError,
+        message: 'RTC room is not joined',
+      );
+    }
+
+    return room;
+  }
+
+  /// Configures frame output for the current engine lease only.
+  ///
+  /// See [RtcManaging.setRemoteMediaFrameListener] for the delivery contract.
+  @override
+  Future<void> setRemoteMediaFrameListener({
+    required RemoteStream? stream,
+    required void Function(
+      RealtimeMediaFrameContent content,
+    )? listener,
+  }) async {
+    final lease = _lease;
+    if (lease == null && listener == null) {
+      return;
+    }
+    await _platform.setRemoteMediaFrameListener(
+      stream: stream,
+      listener: listener,
+    );
+  }
+
+  /// Creates an RTC capture and room manager.
+  ///
+  /// Parameters:
+  /// - [engineManager]: The engine lease allocator; defaults to the process-wide allocator.
+  RtcManager({
+    RtcEngineManager? engineManager,
+  }) : _engineManager = engineManager ?? RtcEngineManager.shared;
 
   /// Acquires and initializes the RTC engine for this lifecycle.
   ///
@@ -465,20 +479,6 @@ final class RtcManager implements RtcManaging {
     });
   }
 
-  /// The current open room; throws an RTC error if unavailable.
-  RtcRoom get _requiredRoom {
-    final room = _room;
-
-    if (room == null || room.isClosed) {
-      throw const XmaxError(
-        code: XmaxErrorCode.rtcError,
-        message: 'RTC room is not joined',
-      );
-    }
-
-    return room;
-  }
-
   /// Publishes the currently configured local source for this room.
   ///
   /// See [RtcManaging.publishLocalVideo] for the usage contract.
@@ -618,8 +618,6 @@ final class RtcManager implements RtcManaging {
         _qualityListener?.onUplinkVideoStatistics(statistics);
       case RtcRoomDownlinkVideoStatistics(:final statistics):
         _qualityListener?.onDownlinkVideoStatistics(statistics);
-      case RtcRoomPerformanceAlarm(:final alarm):
-        _qualityListener?.onPerformanceAlarm(alarm);
     }
   }
 

@@ -165,6 +165,12 @@ final class RtcMessageQueue {
   /// The monotonic elapsed time used for rate limiting.
   Duration get _time => _now?.call() ?? _clock.elapsed;
 
+  /// The operation was cancelled.
+  static const _cancelled = XmaxError(
+    code: XmaxErrorCode.cancelled,
+    message: 'RTC room message cancelled',
+  );
+
   /// Enqueues a complete message, replacing pending content with the same coalescing key.
   ///
   /// Completes after all fragments send, or with an error if discarded, closed, or failed.
@@ -416,12 +422,6 @@ final class RtcMessageQueue {
       _draining = false;
     }
   }
-
-  /// The operation was cancelled.
-  static const _cancelled = XmaxError(
-    code: XmaxErrorCode.cancelled,
-    message: 'RTC room message cancelled',
-  );
 }
 
 /// A pending signaling message with fragments, a coalescing key, and a send result.

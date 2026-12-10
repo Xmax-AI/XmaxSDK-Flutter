@@ -17,9 +17,8 @@ const _menuKey = ValueKey('realtime-camera-format-menu');
 const _landscape = RealtimeVideoFormat(width: 1920, height: 1080, fps: 30);
 const _portrait = RealtimeVideoFormat(width: 1080, height: 1920, fps: 30);
 
-Finder _option(RealtimeVideoFormat format) => find.byKey(
-  ValueKey('realtime-camera-format-${format.width}x${format.height}'),
-);
+Finder _option(RealtimeCameraRatio ratio) =>
+    find.byKey(ValueKey('realtime-camera-format-${ratio.name}'));
 
 InkResponse _formatButton(WidgetTester tester) => tester.widget<InkResponse>(
   find
@@ -39,7 +38,7 @@ Future<void> _mount(WidgetTester tester, _Manager manager) async {
       theme: ThemeData.dark(),
       home: RealtimePage(
         apiKey: 'test-key',
-        model: manager.options.model,
+        model: manager.configuration.model,
         realtimeManager: manager,
       ),
     ),
@@ -47,10 +46,10 @@ Future<void> _mount(WidgetTester tester, _Manager manager) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> _select(WidgetTester tester, RealtimeVideoFormat format) async {
+Future<void> _select(WidgetTester tester, RealtimeCameraRatio ratio) async {
   await tester.tap(find.byIcon(Icons.aspect_ratio_rounded));
   await tester.pumpAndSettle();
-  await tester.tap(_option(format));
+  await tester.tap(_option(ratio));
   await tester.pumpAndSettle();
 }
 
@@ -63,47 +62,32 @@ void main() {
   tearDown(() => SharedPreferencesAsyncPlatform.instance = null);
 
   test('camera ratios use fill only for portrait 9:16', () {
-    expect(
-      RealtimeModel.x2_1.supportedVideoFormats.map(realtimeCameraAspectRatio),
-      ['16:9', '9:16', '1:1', '3:4', '4:3'],
-    );
-    expect(
-      RealtimeModel.x2_1.supportedVideoFormats.map(realtimeCameraContentMode),
-      [
-        VideoContentMode.fit,
-        VideoContentMode.fill,
-        VideoContentMode.fit,
-        VideoContentMode.fit,
-        VideoContentMode.fit,
-      ],
-    );
+    expect(RealtimeCameraRatio.values.map(realtimeCameraContentMode), [
+      VideoContentMode.fit,
+      VideoContentMode.fill,
+      VideoContentMode.fit,
+      VideoContentMode.fit,
+      VideoContentMode.fit,
+    ]);
   });
 
   testWidgets(
-    'Flash camera menu offers Flash presets with the Web ratio labels',
+    'Flash camera menu sends the same 16:9 ratio as the standard model',
     (tester) async {
-      final manager = _Manager(model: RealtimeModel.x2_1_flash);
-      final formats = manager.options.model.supportedVideoFormats;
+      final manager = _Manager(model: RealtimeModel.x2_2_flash);
       await _mount(tester, manager);
 
-      expect(_video(tester).localTrack!.videoFormat, formats.first);
+      expect(
+        _video(tester).localTrack!.videoFormat,
+        manager.configuration.model.defaultCameraFormat,
+      );
       expect(_video(tester).videoContentMode, VideoContentMode.fill);
-      await tester.tap(find.byIcon(Icons.aspect_ratio_rounded));
-      await tester.pumpAndSettle();
-      expect(_option(_portrait), findsNothing);
-      expect(formats.map(realtimeCameraAspectRatio), [
-        '9:16',
-        '16:9',
-        '1:1',
-        '4:3',
-        '3:4',
-      ]);
-      for (final format in formats) {
-        expect(_option(format), findsOneWidget);
-      }
-      await tester.tap(_option(formats[1]));
-      await tester.pumpAndSettle();
-      expect(manager.updates.single, formats[1]);
+      await _select(tester, RealtimeCameraRatio.ratio16x9);
+      expect(manager.requestedUpdates, [RealtimeCameraRatio.ratio16x9]);
+      expect(
+        manager.updates.single,
+        const RealtimeVideoFormat(width: 1280, height: 704, fps: 30),
+      );
       expect(_video(tester).videoContentMode, VideoContentMode.fit);
     },
   );
@@ -124,7 +108,9 @@ void main() {
       }
       expect(
         tester
-            .widget<CupertinoActionSheetAction>(_option(_portrait))
+            .widget<CupertinoActionSheetAction>(
+              _option(RealtimeCameraRatio.ratio9x16),
+            )
             .isDefaultAction,
         isTrue,
       );
@@ -132,13 +118,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(manager.updates, isEmpty);
 
-      for (final format in RealtimeModel.x2_1.supportedVideoFormats) {
-        await _select(tester, format);
+      for (final ratio in RealtimeCameraRatio.values) {
+        final format = manager._format(ratio);
+        await _select(tester, ratio);
         expect(manager.updates.last, format);
         expect(manager.local.videoTrack!.videoFormat, format);
         expect(
           _video(tester).videoContentMode,
-          realtimeCameraContentMode(format),
+          realtimeCameraContentMode(ratio),
         );
         expect(_video(tester).localTrack, same(originalTrack));
         expect(
@@ -159,7 +146,7 @@ void main() {
   ) async {
     final manager = _Manager();
     await _mount(tester, manager);
-    await _select(tester, _portrait);
+    await _select(tester, RealtimeCameraRatio.ratio9x16);
     expect(manager.updates, isEmpty);
     expect(_video(tester).videoContentMode, VideoContentMode.fill);
     await tester.pumpWidget(const SizedBox());
@@ -188,7 +175,7 @@ void main() {
   ) async {
     final manager = _Manager()..updateGate = Completer<void>();
     await _mount(tester, manager);
-    await _select(tester, _landscape);
+    await _select(tester, RealtimeCameraRatio.ratio16x9);
     expect(manager.updates, [_landscape]);
     expect(_formatButton(tester).onTap, isNull);
     expect(
@@ -214,12 +201,12 @@ void main() {
     final manager = _Manager()
       ..updateError = StateError('Capture format rejected');
     await _mount(tester, manager);
-    await _select(tester, _landscape);
+    await _select(tester, RealtimeCameraRatio.ratio16x9);
     expect(manager.local.videoTrack!.videoFormat, _portrait);
     expect(_video(tester).videoContentMode, VideoContentMode.fill);
     expect(_formatButton(tester).onTap, isNotNull);
     manager.updateError = null;
-    await _select(tester, _landscape);
+    await _select(tester, RealtimeCameraRatio.ratio16x9);
     expect(_video(tester).videoContentMode, VideoContentMode.fit);
     expect(find.textContaining('Capture format rejected'), findsNothing);
     await tester.pumpWidget(const SizedBox());
@@ -231,7 +218,7 @@ void main() {
   ) async {
     final manager = _Manager()..updateGate = Completer<void>();
     await _mount(tester, manager);
-    await _select(tester, _landscape);
+    await _select(tester, RealtimeCameraRatio.ratio16x9);
     final panel = tester.widget<XLabRealtimeControlPanel>(
       find.byType(XLabRealtimeControlPanel),
     );
@@ -253,7 +240,7 @@ void main() {
     (tester) async {
       final manager = _Manager();
       await _mount(tester, manager);
-      await _select(tester, _landscape);
+      await _select(tester, RealtimeCameraRatio.ratio16x9);
       await tester.tap(find.byIcon(Icons.aspect_ratio_rounded));
       await tester.pumpAndSettle();
       expect(find.byKey(_menuKey), findsOneWidget);
@@ -271,7 +258,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(_menuKey), findsNothing);
       expect(manager.creations, 2);
-      expect(manager.requestedFormats.last, _landscape);
+      expect(manager.requestedRatios.last, RealtimeCameraRatio.ratio16x9);
       expect(_video(tester).videoContentMode, VideoContentMode.fit);
       await tester.pumpWidget(const SizedBox());
       expect(tester.takeException(), isNull);
@@ -310,7 +297,7 @@ void main() {
     (tester) async {
       final manager = _Manager()..updateGate = Completer<void>();
       await _mount(tester, manager);
-      await _select(tester, _landscape);
+      await _select(tester, RealtimeCameraRatio.ratio16x9);
       tester
           .widget<XLabRealtimeControlPanel>(
             find.byType(XLabRealtimeControlPanel),
@@ -352,15 +339,16 @@ void main() {
 }
 
 class _Manager implements XmaxRealtimeManaging {
-  _Manager({RealtimeModel model = RealtimeModel.x2_1})
-    : options = RealtimeConfiguration(model: model);
+  _Manager({RealtimeModel model = RealtimeModel.x2_2})
+    : configuration = RealtimeConfiguration(model: model);
 
   @override
-  final RealtimeConfiguration options;
+  final RealtimeConfiguration configuration;
 
   RealtimeStateListener? listener;
   late RealtimeMediaStream local;
-  final requestedFormats = <RealtimeVideoFormat?>[];
+  final requestedRatios = <RealtimeCameraRatio?>[];
+  final requestedUpdates = <RealtimeCameraRatio?>[];
   final updates = <RealtimeVideoFormat>[];
   Completer<void>? updateGate;
   Object? updateError;
@@ -368,6 +356,19 @@ class _Manager implements XmaxRealtimeManaging {
   int closes = 0;
   int starts = 0;
   RealtimeVideoFormat? formatAtGeneration;
+
+  RealtimeVideoFormat _format(RealtimeCameraRatio ratio) {
+    final ratios = configuration.model == RealtimeModel.x2_2_flash
+        ? const [
+            RealtimeCameraRatio.ratio9x16,
+            RealtimeCameraRatio.ratio16x9,
+            RealtimeCameraRatio.ratio1x1,
+            RealtimeCameraRatio.ratio4x3,
+            RealtimeCameraRatio.ratio3x4,
+          ]
+        : RealtimeCameraRatio.values;
+    return configuration.model.supportedVideoFormats[ratios.indexOf(ratio)];
+  }
 
   void emit(RealtimeConnectionState state) =>
       listener?.call(RealtimeState(connectionState: state));
@@ -381,16 +382,17 @@ class _Manager implements XmaxRealtimeManaging {
   Future<RealtimeMediaStream> createLocalCameraStream({
     RealtimeVideoFormat? videoFormat,
     CameraPosition position = CameraPosition.front,
-    RealtimeCameraPreset? preset,
+    RealtimeCameraRatio? ratio,
     bool useMicrophone = false,
   }) async {
     creations++;
-    requestedFormats.add(videoFormat);
+    requestedRatios.add(ratio);
     local = createRealtimeMediaStream(
       id: 'local-$creations',
       videoTrack: createRealtimeVideoTrack(
         id: 'camera-$creations',
-        videoFormat: videoFormat ?? options.model.defaultCameraVideoFormat,
+        videoFormat:
+            videoFormat ?? _format(ratio ?? RealtimeCameraRatio.ratio9x16),
         position: position,
       ),
     );
@@ -401,13 +403,15 @@ class _Manager implements XmaxRealtimeManaging {
   @override
   Future<void> updateCameraFormat({
     RealtimeVideoFormat? videoFormat,
-    RealtimeCameraPreset? preset,
+    RealtimeCameraRatio? ratio,
   }) async {
     final track = local.videoTrack!;
-    updates.add(videoFormat!);
+    requestedUpdates.add(ratio);
+    final format = videoFormat ?? _format(ratio!);
+    updates.add(format);
     await updateGate?.future;
     if (updateError case final error?) throw error;
-    updateRealtimeVideoTrack(track: track, videoFormat: videoFormat);
+    updateRealtimeVideoTrack(track: track, videoFormat: format);
   }
 
   @override

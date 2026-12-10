@@ -9,7 +9,6 @@
 //
 
 import '../../service/realtime/RealtimeNetworkQuality.dart';
-import '../../service/realtime/RealtimePerformanceAlarm.dart';
 import '../../service/realtime/RealtimeVideoFormat.dart';
 import '../../foundation/logging/XmaxLogger.dart';
 import '../../foundation/rtc/RtcManaging.dart';
@@ -62,6 +61,39 @@ final class QualityController implements QualityControlling {
 
   /// The user providing the current result stream, or null when cleared.
   String? _downlinkStatisticsUser;
+
+  /// The current uplink quality policy.
+  QualityDirection? _up;
+
+  /// The current downlink quality policy.
+  QualityDirection? _down;
+
+  /// The local store for successfully applied link levels for the current model.
+  QualityHistory? _history;
+
+  /// The asynchronous operation revision.
+  int _version = 0;
+
+  /// The prepared media baseline and applied levels; null before preparation or after cleanup.
+  @override
+  QualityConfiguration? get qualityConfiguration {
+    final up = _up;
+    final down = _down;
+
+    if (up == null || down == null) {
+      return null;
+    }
+
+    return QualityConfiguration(
+      baseline: up.baseline,
+      uplinkLevel: up.level,
+      downlinkLevel: down.level,
+      minimumInputPixels: up.minimumInputPixels,
+    );
+  }
+
+  /// The external listener for network quality events.
+  RealtimeNetworkQualityListener? _networkQualityListener;
 
   /// Sets the internal adaptation receiver independently of public notifications.
   ///
@@ -161,15 +193,6 @@ final class QualityController implements QualityControlling {
     emitNetworkQuality(quality);
   }
 
-  /// Delivers device limitation or recovery to your app.
-  ///
-  /// Parameters:
-  /// - [alarm]: The status and suggested format; does not change capture settings.
-  @override
-  void onPerformanceAlarm(
-    RealtimePerformanceAlarm alarm,
-  ) => emitPerformanceAlarm(alarm);
-
   /// Contains observer failures without interrupting media, adaptation, or other notifications.
   ///
   /// Parameters:
@@ -191,18 +214,6 @@ final class QualityController implements QualityControlling {
       } catch (_) {}
     }
   }
-
-  /// The current uplink quality policy.
-  QualityDirection? _up;
-
-  /// The current downlink quality policy.
-  QualityDirection? _down;
-
-  /// The local store for successfully applied link levels for the current model.
-  QualityHistory? _history;
-
-  /// The asynchronous operation revision.
-  int _version = 0;
 
   /// Prepares independent link policies from model history or L1.
   ///
@@ -234,24 +245,6 @@ final class QualityController implements QualityControlling {
       baseline: baseline,
       level: down,
       downlink: true,
-    );
-  }
-
-  /// The prepared media baseline and applied levels; null before preparation or after cleanup.
-  @override
-  QualityConfiguration? get qualityConfiguration {
-    final up = _up;
-    final down = _down;
-
-    if (up == null || down == null) {
-      return null;
-    }
-
-    return QualityConfiguration(
-      baseline: up.baseline,
-      uplinkLevel: up.level,
-      downlinkLevel: down.level,
-      minimumInputPixels: up.minimumInputPixels,
     );
   }
 
@@ -319,12 +312,6 @@ final class QualityController implements QualityControlling {
     _history = null;
   }
 
-  /// The external listener for network quality events.
-  RealtimeNetworkQualityListener? _networkQualityListener;
-
-  /// The external listener for performance limitation and recovery events.
-  RealtimePerformanceAlarmListener? _performanceAlarmListener;
-
   /// Sets the network quality listener without replacing the SDK's adaptation policy.
   ///
   /// Parameters:
@@ -336,17 +323,6 @@ final class QualityController implements QualityControlling {
     _networkQualityListener = listener;
   }
 
-  /// Sets the listener for performance limitation and recovery events.
-  ///
-  /// Parameters:
-  /// - [listener]: The event listener, or null to remove it.
-  @override
-  void setPerformanceAlarmListener(
-    RealtimePerformanceAlarmListener? listener,
-  ) {
-    _performanceAlarmListener = listener;
-  }
-
   /// Notifies the quality listener without replacing the internal policy.
   ///
   /// Parameters:
@@ -356,16 +332,5 @@ final class QualityController implements QualityControlling {
     RealtimeNetworkQuality quality,
   ) {
     _notify(() => _networkQualityListener?.call(quality));
-  }
-
-  /// Notifies the listener of performance limitation or recovery.
-  ///
-  /// Parameters:
-  /// - [alarm]: The performance limitation or recovery event.
-  @override
-  void emitPerformanceAlarm(
-    RealtimePerformanceAlarm alarm,
-  ) {
-    _notify(() => _performanceAlarmListener?.call(alarm));
   }
 }

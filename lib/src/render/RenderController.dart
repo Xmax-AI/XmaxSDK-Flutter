@@ -56,6 +56,24 @@ final class RenderController implements RenderControlling {
   /// Invalidates observer work queued for earlier result bindings.
   int _outputVersion = 0;
 
+  /// The maximum wait for the first decoded remote frame; defaults to 10 seconds.
+  final Duration remoteFrameReadyTimeout;
+
+  /// The video track for the current remote generation result.
+  RealtimeVideoTrack? _remoteTrack;
+
+  /// The remote media stream for this generation result.
+  RemoteStream? _remoteStream;
+
+  /// Whether a valid first frame has been decoded for the current result stream.
+  bool _remoteFrameReady = false;
+
+  /// Invalidates submitted-frame notifications when a result binding is replaced or removed.
+  Object? _bindingVersion;
+
+  /// The completers waiting for the current result stream's first decoded frame.
+  final Set<Completer<void>> _frameWaiters = {};
+
   /// Replaces output immediately and awaits current native configuration.
   ///
   /// See [RenderControlling.setRemoteMediaFrameListener] for the delivery contract.
@@ -127,24 +145,6 @@ final class RenderController implements RenderControlling {
       }
     }));
   }
-
-  /// The maximum wait for the first decoded remote frame; defaults to 10 seconds.
-  final Duration remoteFrameReadyTimeout;
-
-  /// The video track for the current remote generation result.
-  RealtimeVideoTrack? _remoteTrack;
-
-  /// The remote media stream for this generation result.
-  RemoteStream? _remoteStream;
-
-  /// Whether a valid first frame has been decoded for the current result stream.
-  bool _remoteFrameReady = false;
-
-  /// Invalidates submitted-frame notifications when a result binding is replaced or removed.
-  Object? _bindingVersion;
-
-  /// The completers waiting for the current result stream's first decoded frame.
-  final Set<Completer<void>> _frameWaiters = {};
 
   /// Waits for mounted views to conceal remote video before releasing its rendering resources.
   @override

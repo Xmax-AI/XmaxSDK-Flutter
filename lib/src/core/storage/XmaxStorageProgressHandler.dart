@@ -29,6 +29,13 @@ final class XmaxStorageProgress {
   double get fractionCompleted =>
       totalBytes > 0 ? completedBytes / totalBytes : 0;
 
+  /// The hash code consistent with value equality.
+  @override
+  int get hashCode => Object.hash(
+    completedBytes,
+    totalBytes,
+  );
+
   /// Whether [other] has the same value.
   @override
   bool operator ==(
@@ -41,13 +48,6 @@ final class XmaxStorageProgress {
       other is XmaxStorageProgress &&
           completedBytes == other.completedBytes &&
           totalBytes == other.totalBytes;
-
-  /// The hash code consistent with value equality.
-  @override
-  int get hashCode => Object.hash(
-    completedBytes,
-    totalBytes,
-  );
 }
 
 /// A callback receiving immutable file transfer progress.

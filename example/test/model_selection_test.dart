@@ -9,17 +9,20 @@ import 'package:xmax_sdk_example/features/realtime/realtime_page.dart';
 import 'support/credit_balance_stub.dart';
 
 void main() {
-  for (final savedModel in [
-    'x2.1',
-    'x2.1-flash',
-    'x2.1.1-preview-cn',
-    'x2.1.1-preview-us',
-    'x2.0',
-    'unknown-model',
+  for (final (savedModel, expectedModelID) in [
+    (null, 'x2.2'),
+    ('x2.1', 'x2.1'),
+    ('x2.1-flash', 'x2.1-flash'),
+    ('x2.2', 'x2.2'),
+    ('x2.2-flash', 'x2.2-flash'),
+    ('x2.1.1-preview-cn', 'x2.2'),
+    ('x2.1.1-preview-us', 'x2.2'),
+    ('x2.0', 'x2.2'),
+    ('unknown-model', 'x2.2'),
   ]) {
-    final expectedModel = savedModel == 'x2.1-flash'
-        ? RealtimeModel.x2_1_flash
-        : RealtimeModel.x2_1;
+    final expectedModel = RealtimeModel.values.firstWhere(
+      (model) => model.value == expectedModelID,
+    );
     testWidgets(
       'XLab opens the camera with the restored model for $savedModel',
       (tester) async {
@@ -27,7 +30,7 @@ void main() {
             InMemorySharedPreferencesAsync.withData(<String, Object>{
               'xlab.language': 'en',
               'xlab.realtime.apiKey': 'test-key',
-              'xlab.realtime.model': savedModel,
+              'xlab.realtime.model': ?savedModel,
             });
         addTearDown(() => SharedPreferencesAsyncPlatform.instance = null);
 
@@ -35,7 +38,7 @@ void main() {
           const XLabApp(creditBalanceQueryFactory: stubCreditBalanceQuery),
         );
         await tester.pumpAndSettle();
-        expect(find.text('MODELS: 2'), findsOneWidget);
+        expect(find.text('MODELS: 4'), findsOneWidget);
         final modelRow = find.byKey(
           ValueKey<String>('model-${expectedModel.value}'),
         );
@@ -60,12 +63,15 @@ void main() {
           isTrue,
         );
 
+        final camera = find.text('Live Camera');
         await tester.scrollUntilVisible(
-          find.text('Live Camera'),
+          camera,
           300,
           scrollable: find.byType(Scrollable).first,
         );
-        await tester.tap(find.text('Live Camera'));
+        await tester.ensureVisible(camera);
+        await tester.pumpAndSettle();
+        await tester.tap(camera);
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 100));
         expect(

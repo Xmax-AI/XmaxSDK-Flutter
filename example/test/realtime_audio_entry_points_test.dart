@@ -219,7 +219,7 @@ class _Manager implements XmaxRealtimeManaging {
   Future<RealtimeMediaStream> createLocalCameraStream({
     RealtimeVideoFormat? videoFormat,
     CameraPosition position = CameraPosition.front,
-    RealtimeCameraPreset? preset,
+    RealtimeCameraRatio? ratio,
     bool useMicrophone = false,
   }) {
     this.useMicrophone = useMicrophone;

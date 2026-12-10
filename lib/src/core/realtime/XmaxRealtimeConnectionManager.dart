@@ -65,9 +65,6 @@ final class XmaxRealtimeConnectionManager {
   /// The process monotonic clock used to measure session startup.
   static final _clock = Stopwatch()..start();
 
-  /// Reads elapsed process time in microseconds.
-  static int _readClock() => _clock.elapsedMicroseconds;
-
   /// The monotonic microsecond clock for this connection manager.
   final int Function() _now;
 
@@ -116,18 +113,6 @@ final class XmaxRealtimeConnectionManager {
   /// The active session identifier, or an empty string when disconnected.
   String get currentSessionID => _activeSession?.id ?? '';
 
-  /// Waits for mounted views to conceal remote video before releasing its rendering resources.
-  Future<void> prepareForRemoteRemoval() async {
-    try {
-      await _renderController.prepareForRemoteRemoval();
-    } catch (error) {
-      _logCleanupFailure(
-        '隐藏远端视频失败 (Failed to Conceal Remote Video)',
-        error,
-      );
-    }
-  }
-
   /// The connection's remote media stream, or null without an active session.
   RealtimeMediaStream? get currentRemoteStream {
     final track = _activeRemoteTrack;
@@ -140,6 +125,21 @@ final class XmaxRealtimeConnectionManager {
       id: 'stream-remote',
       videoTrack: track,
     );
+  }
+
+  /// Reads elapsed process time in microseconds.
+  static int _readClock() => _clock.elapsedMicroseconds;
+
+  /// Waits for mounted views to conceal remote video before releasing its rendering resources.
+  Future<void> prepareForRemoteRemoval() async {
+    try {
+      await _renderController.prepareForRemoteRemoval();
+    } catch (error) {
+      _logCleanupFailure(
+        '隐藏远端视频失败 (Failed to Conceal Remote Video)',
+        error,
+      );
+    }
   }
 
   /// Creates a server session, joins RTC, and publishes local video.
@@ -272,34 +272,34 @@ final class XmaxRealtimeConnectionManager {
   ///
   /// Parameters:
   /// - [baseline]: The resolved local format, unchanged by quality adaptation.
-  /// - [options]: The model and adaptive quality settings.
+  /// - [configuration]: The model and adaptive quality settings.
   /// - [ensureCurrent]: The validity check for the admitted connection operation.
   Future<void> prepareQuality({
     required RealtimeVideoFormat baseline,
-    required RealtimeConfiguration options,
+    required RealtimeConfiguration configuration,
     required void Function() ensureCurrent,
   }) async {
     ensureCurrent();
     await _streamController.prepareQuality(
       baseline: baseline,
-      model: options.model.value,
-      minimumInputPixels: options.model.minimumInputPixels,
-      isAdaptiveQualityEnabled: options.isAdaptiveQualityEnabled,
+      model: configuration.model.value,
+      minimumInputPixels: configuration.model.minimumInputPixels,
+      isAdaptiveQualityEnabled: configuration.isAdaptiveQualityEnabled,
     );
     ensureCurrent();
 
-    final configuration = _streamController.qualityConfiguration;
-    if (configuration == null) {
+    final quality = _streamController.qualityConfiguration;
+    if (quality == null) {
       throw const XmaxError(
         code: XmaxErrorCode.internalError,
         message: 'Transport quality configuration is unavailable',
       );
     }
-    await _streamController.setVideoEncoderConfig(configuration.uplink);
+    await _streamController.setVideoEncoderConfig(quality.uplink);
     ensureCurrent();
     _currentTargetSize = _resolveTargetSize(
-      configuration.baseline,
-      configuration.downlinkLevel,
+      quality.baseline,
+      quality.downlinkLevel,
     );
   }
 

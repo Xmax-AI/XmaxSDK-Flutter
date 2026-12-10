@@ -71,33 +71,4 @@ void main() {
       );
     },
   );
-
-  test(
-    'performance suggestions require valid encoded dimensions and frame rate',
-    () {
-      expect(
-        RtcQualityConverter.performanceAlarm(const LocalVideoStats()),
-        isNull,
-      );
-      final limited = RtcQualityConverter.performanceAlarm(
-        const LocalVideoStats(
-          encodedFrameWidth: 832,
-          encodedFrameHeight: 1472,
-          encoderOutputFrameRate: 24,
-          qualityAdaptIndication: QualityAdaptIndication.adaptDownBandwidth,
-        ),
-      )!;
-      expect(limited.status, RealtimePerformanceStatus.limited);
-      expect(limited.suggestedVideoFormat!.width, 832);
-      expect(limited.suggestedVideoFormat!.fps, 24);
-      final recovered = RtcQualityConverter.performanceAlarm(
-        const LocalVideoStats(
-          encodedFrameWidth: 0,
-          qualityAdaptIndication: QualityAdaptIndication.adaptUpBandwidth,
-        ),
-      )!;
-      expect(recovered.status, RealtimePerformanceStatus.recovered);
-      expect(recovered.suggestedVideoFormat, isNull);
-    },
-  );
 }

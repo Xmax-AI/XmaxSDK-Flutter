@@ -9,7 +9,6 @@
 //
 
 import '../../service/realtime/RealtimeNetworkQuality.dart';
-import '../../service/realtime/RealtimePerformanceAlarm.dart';
 import 'VideoStatistics.dart';
 
 /// Receives RTC quality events independently of room publication and generation events.
@@ -37,13 +36,5 @@ abstract interface class RtcQualityListener {
   /// - [quality]: The uplink and downlink measurements.
   void onNetworkQuality(
     RealtimeNetworkQuality quality,
-  );
-
-  /// Receives a performance limitation or recovery suggestion.
-  ///
-  /// Parameters:
-  /// - [alarm]: The status and optional suggested video format.
-  void onPerformanceAlarm(
-    RealtimePerformanceAlarm alarm,
   );
 }

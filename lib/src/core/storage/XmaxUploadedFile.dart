@@ -27,6 +27,14 @@ final class XmaxUploadedFile {
   /// The ETag returned by storage, or null when not provided.
   final String? etag;
 
+  /// The hash code consistent with value equality.
+  @override
+  int get hashCode => Object.hash(
+    url,
+    objectKey,
+    etag,
+  );
+
   /// Whether [other] has the same value.
   @override
   bool operator ==(
@@ -40,14 +48,6 @@ final class XmaxUploadedFile {
           url == other.url &&
           objectKey == other.objectKey &&
           etag == other.etag;
-
-  /// The hash code consistent with value equality.
-  @override
-  int get hashCode => Object.hash(
-    url,
-    objectKey,
-    etag,
-  );
 }
 
 /// Creates an upload result from an object URL, key, and ETag.

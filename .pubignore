@@ -1,6 +1,6 @@
 # Miscellaneous
 # Internal working documents are not part of the published package.
-/docs/
+/AGENTS.md
 .cicd/
 /CHANGELOG.md
 *.class

@@ -21,6 +21,10 @@ final class TrajectoryID {
   /// The raw pointer identifier associated with this trail.
   final int rawValue;
 
+  /// The hash code consistent with value equality.
+  @override
+  int get hashCode => rawValue.hashCode;
+
   /// Whether [other] has the same value.
   @override
   bool operator ==(
@@ -31,10 +35,6 @@ final class TrajectoryID {
         other,
       ) ||
       other is TrajectoryID && rawValue == other.rawValue;
-
-  /// The hash code consistent with value equality.
-  @override
-  int get hashCode => rawValue.hashCode;
 }
 
 /// Trail rendering input containing a pointer identifier, view position, normalized position, and

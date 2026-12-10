@@ -22,6 +22,8 @@ final class MediaService implements MediaServicing {
 
   /// Creates a model-aware media dimension resolver.
   MediaService({
+    // Preserve the model reported by the service for callers that omit it.
+    // ignore: deprecated_member_use_from_same_package
     this.model = RealtimeModel.x2_1,
   });
 

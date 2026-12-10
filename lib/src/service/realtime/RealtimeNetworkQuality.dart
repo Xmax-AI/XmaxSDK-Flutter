@@ -56,6 +56,13 @@ final class RealtimeNetworkQuality {
   /// The local video downlink network quality.
   final RealtimeNetworkQualityLevel downlink;
 
+  /// The hash code consistent with value equality.
+  @override
+  int get hashCode => Object.hash(
+    uplink,
+    downlink,
+  );
+
   /// Whether [other] has the same value.
   @override
   bool operator ==(
@@ -68,13 +75,6 @@ final class RealtimeNetworkQuality {
       other is RealtimeNetworkQuality &&
           uplink == other.uplink &&
           downlink == other.downlink;
-
-  /// The hash code consistent with value equality.
-  @override
-  int get hashCode => Object.hash(
-    uplink,
-    downlink,
-  );
 }
 
 /// A listener receiving uplink and downlink quality from one sample.

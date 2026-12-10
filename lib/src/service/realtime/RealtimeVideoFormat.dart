@@ -58,6 +58,17 @@ final class RealtimeVideoFormat {
   /// The uplink encoding preference; defaults to frame-rate priority.
   final RealtimeVideoEncoderPreference encoderPreference;
 
+  /// The hash code consistent with value equality.
+  @override
+  int get hashCode => Object.hash(
+    width,
+    height,
+    fps,
+    minimumBitrate,
+    maximumBitrate,
+    encoderPreference,
+  );
+
   /// Validates dimensions, frame rate, and bitrates, throwing invalidConfiguration for invalid
   /// values.
   ///
@@ -133,15 +144,4 @@ final class RealtimeVideoFormat {
           minimumBitrate == other.minimumBitrate &&
           maximumBitrate == other.maximumBitrate &&
           encoderPreference == other.encoderPreference;
-
-  /// The hash code consistent with value equality.
-  @override
-  int get hashCode => Object.hash(
-    width,
-    height,
-    fps,
-    minimumBitrate,
-    maximumBitrate,
-    encoderPreference,
-  );
 }

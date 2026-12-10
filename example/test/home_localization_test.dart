@@ -30,7 +30,9 @@ void main() {
     expect(find.text('实时交互视频模型'), findsOneWidget);
     expect(XLabLocalization.shared.environment, XmaxEnvironment.china);
     expect(find.text('X2.1'), findsOneWidget);
-    expect(find.text('X2.1 Flash'), findsNWidgets(2));
+    expect(find.text('X2.1-Flash'), findsOneWidget);
+    expect(find.text('X2.2'), findsOneWidget);
+    expect(find.text('X2.2-Flash'), findsNWidgets(2));
 
     tester.binding.platformDispatcher.localeTestValue = const Locale('en');
     XLabLocalization.shared.systemLocaleDidChange();
@@ -38,12 +40,14 @@ void main() {
     expect(find.text('Realtime Interactive Video'), findsOneWidget);
     expect(XLabLocalization.shared.environment, XmaxEnvironment.global);
     expect(find.text('X2.1'), findsOneWidget);
-    expect(find.text('X2.1 Flash'), findsNWidgets(2));
+    expect(find.text('X2.1-Flash'), findsOneWidget);
+    expect(find.text('X2.2'), findsOneWidget);
+    expect(find.text('X2.2-Flash'), findsNWidgets(2));
   });
 
   for (final (language, savedModel) in [
-    (XLabLanguage.english, RealtimeModel.x2_1),
-    (XLabLanguage.simplifiedChinese, RealtimeModel.x2_1_flash),
+    (XLabLanguage.english, RealtimeModel.x2_2),
+    (XLabLanguage.simplifiedChinese, RealtimeModel.x2_2_flash),
   ]) {
     testWidgets('model selection persists independently of ${language.name}', (
       tester,
@@ -91,9 +95,9 @@ void main() {
       }
 
       expectSelected(savedModel);
-      final nextModel = RealtimeModel.values.firstWhere(
-        (model) => model != savedModel,
-      );
+      final nextModel = savedModel == RealtimeModel.x2_2
+          ? RealtimeModel.x2_2_flash
+          : RealtimeModel.x2_2;
       final row = find.byKey(ValueKey<String>('model-${nextModel.value}'));
       await tester.ensureVisible(row);
       await tester.pumpAndSettle();

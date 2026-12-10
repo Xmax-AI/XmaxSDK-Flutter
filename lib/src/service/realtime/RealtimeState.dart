@@ -48,6 +48,13 @@ final class RealtimeReason {
   /// The SDK error for a failure reason, or null for other reasons.
   final XmaxError? error;
 
+  /// The hash code consistent with value equality.
+  @override
+  int get hashCode => Object.hash(
+    _kind,
+    error,
+  );
+
   /// Whether [other] has the same value.
   @override
   bool operator ==(
@@ -58,13 +65,6 @@ final class RealtimeReason {
         other,
       ) ||
       other is RealtimeReason && _kind == other._kind && error == other.error;
-
-  /// The hash code consistent with value equality.
-  @override
-  int get hashCode => Object.hash(
-    _kind,
-    error,
-  );
 }
 
 /// A realtime connection lifecycle state.
@@ -123,6 +123,15 @@ final class RealtimeState {
   /// The reason for this state, cleared when a new operation begins.
   final RealtimeReason? reason;
 
+  /// The hash code consistent with value equality.
+  @override
+  int get hashCode => Object.hash(
+    connectionState,
+    sessionID,
+    taskID,
+    reason,
+  );
+
   /// Whether [other] has the same value.
   @override
   bool operator ==(
@@ -137,15 +146,6 @@ final class RealtimeState {
           sessionID == other.sessionID &&
           taskID == other.taskID &&
           reason == other.reason;
-
-  /// The hash code consistent with value equality.
-  @override
-  int get hashCode => Object.hash(
-    connectionState,
-    sessionID,
-    taskID,
-    reason,
-  );
 }
 
 /// A listener receiving realtime lifecycle snapshots.

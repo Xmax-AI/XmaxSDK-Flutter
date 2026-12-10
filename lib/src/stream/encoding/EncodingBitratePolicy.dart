@@ -16,75 +16,6 @@ import '../../service/realtime/RealtimeVideoFormat.dart';
 /// Calculates encoding budgets in kbps for use by uplink and downlink transport.
 abstract final class EncodingBitratePolicy {
 
-  /// Validates the video format and resolves bitrate bounds, preferring explicit settings over
-  /// default curves.
-  ///
-  /// Parameters:
-  /// - [videoFormat]: The video dimensions, frame rate, and encoding settings.
-  ///
-  /// Returns minimum and maximum bitrates, in kbps.
-  static (int, int) resolve(
-    RealtimeVideoFormat videoFormat,
-  ) {
-    videoFormat.validate();
-
-    final int minimum;
-    final int maximum;
-    final explicitMinimum = videoFormat.minimumBitrate;
-    final explicitMaximum = videoFormat.maximumBitrate;
-
-    if (explicitMinimum != null && explicitMaximum != null) {
-      minimum = explicitMinimum;
-      maximum = explicitMaximum;
-    } else {
-      final defaults = _defaultBitrates(videoFormat);
-
-      minimum = explicitMinimum ?? defaults.$1;
-      maximum = explicitMaximum ?? defaults.$2;
-    }
-
-    if (minimum > maximum) {
-      throw const XmaxError(
-        code: XmaxErrorCode.invalidConfiguration,
-        message:
-            'Minimum bitrate must not exceed maximum bitrate after applying '
-            'SDK defaults',
-      );
-    }
-
-    return (minimum, maximum);
-  }
-
-  /// Calculates the default minimum and maximum bitrates for a video format.
-  ///
-  /// Parameters:
-  /// - [format]: The target video dimensions, frame rate, and encoding settings.
-  ///
-  /// Returns minimum and maximum bitrates, in kbps.
-  static (int, int) _defaultBitrates(
-    RealtimeVideoFormat format,
-  ) {
-    final bitrates = _resolveBitrates(
-      pixels: format.width.toDouble() * format.height.toDouble(),
-      fps: format.fps.toDouble(),
-    );
-    final value = bitrates.$2 * 0.6;
-    final floor = value.floorToDouble();
-    final roundedMaximum = value - floor == 0.5 && floor % 2 == 0
-        ? floor
-        : value.roundToDouble();
-
-    // Reject bitrates outside the native signed integer range.
-    if (!roundedMaximum.isFinite || roundedMaximum >= 9223372036854775808.0) {
-      throw const XmaxError(
-        code: XmaxErrorCode.invalidConfiguration,
-        message: 'Realtime video format exceeds the supported bitrate range',
-      );
-    }
-
-    return (100, math.max(100, roundedMaximum.toInt()));
-  }
-
   // Interpolate by pixel count; extrapolate outside the table using the nearest endpoint ratio.
 
   /// The pixel-count and reference-bitrate samples for 15 fps.
@@ -186,6 +117,75 @@ abstract final class EncodingBitratePolicy {
       3150,
     ),
   ];
+
+  /// Validates the video format and resolves bitrate bounds, preferring explicit settings over
+  /// default curves.
+  ///
+  /// Parameters:
+  /// - [videoFormat]: The video dimensions, frame rate, and encoding settings.
+  ///
+  /// Returns minimum and maximum bitrates, in kbps.
+  static (int, int) resolve(
+    RealtimeVideoFormat videoFormat,
+  ) {
+    videoFormat.validate();
+
+    final int minimum;
+    final int maximum;
+    final explicitMinimum = videoFormat.minimumBitrate;
+    final explicitMaximum = videoFormat.maximumBitrate;
+
+    if (explicitMinimum != null && explicitMaximum != null) {
+      minimum = explicitMinimum;
+      maximum = explicitMaximum;
+    } else {
+      final defaults = _defaultBitrates(videoFormat);
+
+      minimum = explicitMinimum ?? defaults.$1;
+      maximum = explicitMaximum ?? defaults.$2;
+    }
+
+    if (minimum > maximum) {
+      throw const XmaxError(
+        code: XmaxErrorCode.invalidConfiguration,
+        message:
+            'Minimum bitrate must not exceed maximum bitrate after applying '
+            'SDK defaults',
+      );
+    }
+
+    return (minimum, maximum);
+  }
+
+  /// Calculates the default minimum and maximum bitrates for a video format.
+  ///
+  /// Parameters:
+  /// - [format]: The target video dimensions, frame rate, and encoding settings.
+  ///
+  /// Returns minimum and maximum bitrates, in kbps.
+  static (int, int) _defaultBitrates(
+    RealtimeVideoFormat format,
+  ) {
+    final bitrates = _resolveBitrates(
+      pixels: format.width.toDouble() * format.height.toDouble(),
+      fps: format.fps.toDouble(),
+    );
+    final value = bitrates.$2 * 0.6;
+    final floor = value.floorToDouble();
+    final roundedMaximum = value - floor == 0.5 && floor % 2 == 0
+        ? floor
+        : value.roundToDouble();
+
+    // Reject bitrates outside the native signed integer range.
+    if (!roundedMaximum.isFinite || roundedMaximum >= 9223372036854775808.0) {
+      throw const XmaxError(
+        code: XmaxErrorCode.invalidConfiguration,
+        message: 'Realtime video format exceeds the supported bitrate range',
+      );
+    }
+
+    return (100, math.max(100, roundedMaximum.toInt()));
+  }
 
   /// Interpolates reference bitrate bounds by pixel count and frame rate.
   ///

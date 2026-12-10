@@ -9,7 +9,6 @@ import 'package:xmax_sdk/src/core/realtime/RealtimeConfiguration.dart';
 import 'package:xmax_sdk/src/core/realtime/XmaxRealtimeErrorManager.dart';
 import 'package:xmax_sdk/src/service/realtime/RealtimeModel.dart';
 import 'package:xmax_sdk/src/stream/quality/RealtimeQualityLevel.dart';
-import 'package:xmax_sdk/src/service/realtime/RealtimeCameraPreset.dart';
 import 'package:xmax_sdk/src/core/realtime/XmaxRealtimeConnectionManager.dart';
 import 'package:xmax_sdk/src/core/realtime/XmaxRealtimeGenerationManager.dart';
 import 'package:xmax_sdk/src/core/realtime/XmaxRealtimeManager.dart';
@@ -23,10 +22,10 @@ import 'package:xmax_sdk/src/foundation/rtc/VideoStatistics.dart';
 import 'package:xmax_sdk/src/media/interaction/InteractionFrame.dart';
 import 'package:xmax_sdk/src/media/MediaControlling.dart';
 import 'package:xmax_sdk/src/render/RenderControlling.dart';
+import 'package:xmax_sdk/src/service/realtime/RealtimeCameraRatio.dart';
 import 'package:xmax_sdk/src/service/realtime/RealtimeContext.dart';
 import 'package:xmax_sdk/src/service/realtime/RealtimeMediaStream.dart';
 import 'package:xmax_sdk/src/service/realtime/RealtimeNetworkQuality.dart';
-import 'package:xmax_sdk/src/service/realtime/RealtimePerformanceAlarm.dart';
 import 'package:xmax_sdk/src/service/realtime/RealtimePoint.dart';
 import 'package:xmax_sdk/src/service/realtime/RealtimeSession.dart';
 import 'package:xmax_sdk/src/service/realtime/RealtimeSessionConnection.dart';
@@ -350,8 +349,7 @@ void main() {
         RealtimeConnectionState.ready,
       ]);
       expect(local.videoTrack!.position, isNull);
-      expect(await manager.currentCameraVideoFormat, isNull);
-      expect(await manager.currentCameraPreset, isNull);
+      expect(await manager.currentCameraFormat, isNull);
       expect(await manager.remoteAudioVolume, 0);
       await expectLater(
         manager.createLocalCameraStream(),
@@ -405,7 +403,7 @@ void main() {
   );
 
   for (final source in [
-    RealtimeModel.x2_1.defaultCameraVideoFormat,
+    RealtimeModel.x2_2.defaultCameraFormat,
     _Dependencies.format,
   ]) {
     test(
@@ -468,7 +466,7 @@ void main() {
 
         expect(
           local.videoTrack!.videoFormat,
-          manager.options.model.defaultCameraVideoFormat,
+          manager.configuration.model.defaultCameraFormat,
         );
         expect(local.videoTrack!.position, position);
         expect(deps.media.createCount, 1);
@@ -486,43 +484,35 @@ void main() {
     );
   }
 
-  for (final model in RealtimeModel.values) {
-    for (final preset in RealtimeCameraPreset.values) {
-      final supported = model.supportedVideoFormats.any(
-        (format) =>
-            format.width == preset.size.width &&
-            format.height == preset.size.height,
-      );
-      test(
-        '${model.value} camera preset $preset (supported=$supported)',
-        () async {
-          final deps = _Dependencies(model: model);
-          final XmaxRealtimeManaging manager = deps.manager;
-          addTearDown(manager.close);
-          final creation = manager.createLocalCameraStream(
-            preset: preset,
-            position: CameraPosition.back,
-          );
-          if (!supported) {
-            await expectLater(creation, throwsA(isA<XmaxError>()));
-            expect(deps.media.createCount, 0);
-            return;
-          }
-          final local = await creation;
-          expect(
-            local.videoTrack!.videoFormat!.width,
-            preset.size.width.toInt(),
-          );
-          expect(
-            local.videoTrack!.videoFormat!.height,
-            preset.size.height.toInt(),
-          );
-          expect(local.videoTrack!.videoFormat!.fps, 30);
-          expect(local.videoTrack!.position, CameraPosition.back);
-          expect(await manager.currentCameraPreset, preset);
-          expect(deps.media.createCount, 1);
-        },
-      );
+  for (final (ratio, standardSize, flashSize) in const [
+    (RealtimeCameraRatio.ratio16x9, (1920, 1080), (1280, 704)),
+    (RealtimeCameraRatio.ratio9x16, (1080, 1920), (704, 1280)),
+    (RealtimeCameraRatio.ratio1x1, (1408, 1408), (960, 960)),
+    (RealtimeCameraRatio.ratio3x4, (1152, 1536), (768, 1024)),
+    (RealtimeCameraRatio.ratio4x3, (1536, 1152), (1024, 768)),
+  ]) {
+    for (final model in RealtimeModel.values) {
+      test('${model.value} resolves camera ratio ${ratio.name}', () async {
+        final deps = _Dependencies(model: model);
+        final XmaxRealtimeManaging manager = deps.manager;
+        addTearDown(manager.close);
+        final (width, height) = model.value.endsWith('-flash')
+            ? flashSize
+            : standardSize;
+        final local = await manager.createLocalCameraStream(
+          ratio: ratio,
+          position: CameraPosition.back,
+        );
+        final expected = RealtimeVideoFormat(
+          width: width,
+          height: height,
+          fps: 30,
+        );
+        expect(local.videoTrack!.videoFormat, expected);
+        expect(await manager.currentCameraFormat, expected);
+        expect(local.videoTrack!.position, CameraPosition.back);
+        expect(deps.media.createCount, 1);
+      });
     }
   }
 
@@ -559,8 +549,8 @@ void main() {
 
       await expectLater(
         manager.createLocalCameraStream(
-          videoFormat: manager.options.model.defaultCameraVideoFormat,
-          preset: RealtimeCameraPreset.resolution1408x1408,
+          videoFormat: manager.configuration.model.defaultCameraFormat,
+          ratio: RealtimeCameraRatio.ratio1x1,
         ),
         throwsA(
           isA<XmaxError>().having(
@@ -578,7 +568,7 @@ void main() {
     },
   );
 
-  test('default and preset creation share lifecycle admission', () async {
+  test('default and ratio creation share lifecycle admission', () async {
     final deps = _Dependencies();
     final XmaxRealtimeManaging manager = deps.manager;
     addTearDown(manager.close);
@@ -587,9 +577,7 @@ void main() {
     await Future<void>.delayed(Duration.zero);
 
     await expectLater(
-      manager.createLocalCameraStream(
-        preset: RealtimeCameraPreset.resolution1408x1408,
-      ),
+      manager.createLocalCameraStream(ratio: RealtimeCameraRatio.ratio1x1),
       throwsA(
         isA<XmaxError>().having(
           (error) => error.code,
@@ -605,23 +593,49 @@ void main() {
   });
 
   test(
+    'updating Flash to 16:9 preserves the current encoding settings',
+    () async {
+      final deps = _Dependencies(model: RealtimeModel.x2_2_flash);
+      final manager = deps.manager;
+      addTearDown(manager.close);
+      const portrait = RealtimeVideoFormat(
+        width: 704,
+        height: 1280,
+        fps: 24,
+        minimumBitrate: 900,
+        maximumBitrate: 2000,
+        encoderPreference: RealtimeVideoEncoderPreference.maintainQuality,
+      );
+      final local = await manager.createLocalCameraStream(
+        videoFormat: portrait,
+      );
+      final track = local.videoTrack;
+      deps.media.notifyPreviewReady();
+
+      await manager.updateCameraFormat(ratio: RealtimeCameraRatio.ratio16x9);
+
+      expect(
+        await manager.currentCameraFormat,
+        portrait.resized(width: 1280, height: 704),
+      );
+      expect(local.videoTrack, same(track));
+    },
+  );
+
+  test(
     'camera formats update ready preview in place and reject connected changes',
     () async {
       final deps = _Dependencies();
-      expect(await deps.manager.currentCameraVideoFormat, isNull);
+      expect(await deps.manager.currentCameraFormat, isNull);
       await expectLater(
-        deps.manager.updateCameraFormat(
-          preset: RealtimeCameraPreset.resolution1408x1408,
-        ),
+        deps.manager.updateCameraFormat(ratio: RealtimeCameraRatio.ratio1x1),
         throwsA(isA<XmaxError>()),
       );
       final local = await deps.manager.createLocalCameraStream(
         videoFormat: _Dependencies.format,
       );
       await expectLater(
-        deps.manager.updateCameraFormat(
-          preset: RealtimeCameraPreset.resolution1408x1408,
-        ),
+        deps.manager.updateCameraFormat(ratio: RealtimeCameraRatio.ratio1x1),
         throwsA(isA<XmaxError>()),
       );
       deps.media.notifyPreviewReady();
@@ -633,8 +647,8 @@ void main() {
         ),
       );
       expect(
-        await deps.manager.currentCameraPreset,
-        RealtimeCameraPreset.resolution1920x1080,
+        await deps.manager.currentCameraFormat,
+        const RealtimeVideoFormat(width: 1920, height: 1080, fps: 24),
       );
       expect(local.videoTrack, same(deps.media.track));
       expect(local.videoTrack!.videoFormat!.fps, _Dependencies.format.fps);
@@ -646,19 +660,17 @@ void main() {
       await expectLater(
         deps.manager.updateCameraFormat(
           videoFormat: _Dependencies.format,
-          preset: RealtimeCameraPreset.resolution1408x1408,
+          ratio: RealtimeCameraRatio.ratio1x1,
         ),
         throwsA(isA<XmaxError>()),
       );
       await deps.manager.connect(localStream: local);
       await expectLater(
-        deps.manager.updateCameraFormat(
-          preset: RealtimeCameraPreset.resolution1080x1920,
-        ),
+        deps.manager.updateCameraFormat(ratio: RealtimeCameraRatio.ratio9x16),
         throwsA(isA<XmaxError>()),
       );
       await deps.manager.close();
-      expect(await deps.manager.currentCameraVideoFormat, isNull);
+      expect(await deps.manager.currentCameraFormat, isNull);
     },
   );
 
@@ -1366,7 +1378,9 @@ void main() {
           XmaxClient(
             configuration: XmaxConfiguration(apiKey: 'test-key'),
           ).createRealtimeManager(
-            options: const RealtimeConfiguration(model: RealtimeModel.x2_1),
+            configuration: const RealtimeConfiguration(
+              model: RealtimeModel.x2_2,
+            ),
           );
 
       expect(await manager.localAudioVolume, 0.45);
@@ -1623,7 +1637,7 @@ void main() {
 
 final class _Dependencies {
   _Dependencies({
-    RealtimeModel model = RealtimeModel.x2_1,
+    RealtimeModel model = RealtimeModel.x2_2,
     bool isAdaptiveQualityEnabled = true,
     int Function()? now,
   }) {
@@ -1641,7 +1655,7 @@ final class _Dependencies {
       taskIDGenerator: () => 'task-test',
     );
     manager = XmaxRealtimeManager.internal(
-      options: RealtimeConfiguration(
+      configuration: RealtimeConfiguration(
         model: model,
         isAdaptiveQualityEnabled: isAdaptiveQualityEnabled,
       ),
@@ -2007,10 +2021,6 @@ final class _FakeStream implements StreamControlling {
   }) async => ensureActive();
   @override
   void setNetworkQualityListener(RealtimeNetworkQualityListener? listener) {}
-  @override
-  void setPerformanceAlarmListener(
-    RealtimePerformanceAlarmListener? listener,
-  ) {}
   @override
   Future<void> setRemoteAudioVolume(double volume) async {
     remoteAudioVolume = (volume * 100).round() / 100;

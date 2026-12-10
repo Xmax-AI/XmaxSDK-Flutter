@@ -37,7 +37,7 @@ void main() {
   );
 
   test(
-    'throwing internal, performance, and statistics observers cannot block other notifications',
+    'throwing internal and statistics observers cannot block other notifications',
     () {
       final quality = QualityController();
       var publicCalls = 0;
@@ -51,7 +51,6 @@ void main() {
       quality.setDownlinkVideoStatisticsListener(
         (_) => throw StateError('failed'),
       );
-      quality.setPerformanceAlarmListener((_) => throw StateError('failed'));
       expect(
         () => quality.setUplinkVideoStatisticsEnabled(true),
         returnsNormally,
@@ -67,14 +66,6 @@ void main() {
       expect(
         () => quality.onDownlinkVideoStatistics(
           const DownlinkVideoStatistics(userID: 'bot'),
-        ),
-        returnsNormally,
-      );
-      expect(
-        () => quality.onPerformanceAlarm(
-          const RealtimePerformanceAlarm(
-            status: RealtimePerformanceStatus.limited,
-          ),
         ),
         returnsNormally,
       );
@@ -129,7 +120,7 @@ void main() {
     () async {
       final quality = QualityController();
       await quality.prepareQuality(
-        baseline: RealtimeModel.x2_1.defaultCameraVideoFormat,
+        baseline: RealtimeModel.x2_2.defaultCameraFormat,
         model: 'test',
         isAdaptiveQualityEnabled: false,
       );

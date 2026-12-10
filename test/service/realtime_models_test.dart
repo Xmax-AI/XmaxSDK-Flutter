@@ -1,4 +1,3 @@
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:xmax_sdk/xmax_sdk.dart';
 
@@ -12,18 +11,6 @@ void main() {
       XmaxEnvironment.global.realtimeApiBaseURL.toString(),
       'https://api.xmax.ai/open/api/v1',
     );
-    expect(RealtimeCameraPreset.values.map((preset) => preset.size), [
-      const Size(1920, 1080),
-      const Size(1080, 1920),
-      const Size(1408, 1408),
-      const Size(1152, 1536),
-      const Size(1536, 1152),
-      const Size(704, 1280),
-      const Size(1280, 704),
-      const Size(960, 960),
-      const Size(1024, 768),
-      const Size(768, 1024),
-    ]);
     expect(RealtimeQualityLevel.values.map((level) => level.value), [
       1,
       2,
@@ -33,7 +20,12 @@ void main() {
     ]);
   });
   test('public enum values use the serialized API contract', () {
-    expect(RealtimeModel.x2_1.value, 'x2.1');
+    expect(RealtimeModel.values.map((model) => model.value), [
+      'x2.1',
+      'x2.1-flash',
+      'x2.2',
+      'x2.2-flash',
+    ]);
     expect(CameraPosition.front.value, 'front');
     expect(VideoContentMode.fill.value, 'fill');
     expect(RealtimeConnectionState.generating.value, 'Generating');
@@ -47,7 +39,6 @@ void main() {
       'Disconnecting',
     ]);
     expect(RealtimeNetworkQualityLevel.veryBad.value, 'VeryBad');
-    expect(RealtimePerformanceStatus.recovered.value, 'Recovered');
     expect(XmaxErrorCode.unsafeImage.value, 'UNSAFE_IMAGE');
   });
 
@@ -73,25 +64,32 @@ void main() {
     );
   });
 
-  for (final (model, id, name, sizes, defaultSize, maximumPixels) in const [
-    (
-      RealtimeModel.x2_1,
-      'x2.1',
-      'X2.1',
-      [(1920, 1080), (1080, 1920), (1408, 1408), (1152, 1536), (1536, 1152)],
-      (1080, 1920),
-      2100000,
-    ),
-    (
-      RealtimeModel.x2_1_flash,
-      'x2.1-flash',
-      'X2.1 Flash',
-      [(704, 1280), (1280, 704), (960, 960), (1024, 768), (768, 1024)],
-      (704, 1280),
-      960 * 960,
-    ),
+  for (final (model, id, name, flash) in const [
+    // Exercise the deprecated public entry points for existing integrations.
+    // ignore: deprecated_member_use_from_same_package
+    (RealtimeModel.x2_1, 'x2.1', 'X2.1', false),
+    // ignore: deprecated_member_use_from_same_package
+    (RealtimeModel.x2_1_flash, 'x2.1-flash', 'X2.1-Flash', true),
+    (RealtimeModel.x2_2, 'x2.2', 'X2.2', false),
+    (RealtimeModel.x2_2_flash, 'x2.2-flash', 'X2.2-Flash', true),
   ]) {
     test('$name exposes its capture and generation capabilities', () {
+      final sizes = flash
+          ? const [
+              (704, 1280),
+              (1280, 704),
+              (960, 960),
+              (1024, 768),
+              (768, 1024),
+            ]
+          : const [
+              (1920, 1080),
+              (1080, 1920),
+              (1408, 1408),
+              (1152, 1536),
+              (1536, 1152),
+            ];
+      final (width, height) = flash ? (704, 1280) : (1080, 1920);
       expect(model.value, id);
       expect(model.displayName, name);
       expect(model.supportedVideoFormats, [
@@ -99,16 +97,12 @@ void main() {
           RealtimeVideoFormat(width: width, height: height, fps: 30),
       ]);
       expect(model.minimumInputPixels, 200000);
-      expect(model.maximumInputPixels, maximumPixels);
+      expect(model.maximumInputPixels, flash ? 960 * 960 : 2100000);
       expect(model.inputSizeAlignment, 32);
       expect(model.defaultFrameRate, 30);
       expect(
-        model.defaultCameraVideoFormat,
-        RealtimeVideoFormat(
-          width: defaultSize.$1,
-          height: defaultSize.$2,
-          fps: 30,
-        ),
+        model.defaultCameraFormat,
+        RealtimeVideoFormat(width: width, height: height, fps: 30),
       );
     });
   }
